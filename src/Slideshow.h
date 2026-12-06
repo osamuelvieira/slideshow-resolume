@@ -1,10 +1,13 @@
 #pragma once
 #include <FFGLSDK.h>
+#include <chrono>
 #include <string>
+#include <vector>
+#include "GpuImage.h"
 #include "ImageLoader.h"
 
-// FFGL source plugin that shows images inside a single Resolume clip.
-// v0.1 (proof of concept): shows the image chosen in the "Imagens" parameter, fitted to the output.
+// FFGL source plugin: plays all images of a folder in sequence inside a single Resolume clip,
+// with its own timer, so it keeps running no matter which deck is open.
 class Slideshow : public CFFGLPlugin
 {
 public:
@@ -19,17 +22,45 @@ public:
 	float GetFloatParameter( unsigned int index ) override;
 	FFResult SetTextParameter( unsigned int index, const char* value ) override;
 	char* GetTextParameter( unsigned int index ) override;
+	char* GetParameterDisplay( unsigned int index ) override;
 
 private:
-	void UploadTexture( const DecodedImage& image );
-	void ReleaseTexture();
+	using Clock     = std::chrono::steady_clock;
+	using TimePoint = Clock::time_point;
 
+	void AddRangeParam( unsigned int index, const char* name, float defaultValue, float min, float max );
+	void ResetPlayback( int startIndex );
+	void ReceiveDecodedImage();
+	void RequestNextImage();
+	void UpdateTimeline( TimePoint now );
+	void Draw();
+	int WrapIndex( int index ) const;
+
+	// Parameters
+	std::string selectedPath;// any image inside the slideshow folder
+	float slideSeconds      = 12.0f;
+	float transitionSeconds = 1.0f;
+
+	// Folder contents (UTF-8 paths, natural order)
+	std::vector< std::string > files;
+	bool folderDirty = false;
+
+	// Loading pipeline: decode on a worker thread, then upload into `next` a little per frame.
 	ImageLoader loader;
-	std::string imagePath;
+	int loadingIndex     = -1;// index being decoded, -1 = none
+	int wantedIndex      = 0; // next index to show
+	int failedInARow     = 0; // consecutive unreadable files, to stop retrying a broken folder
+
+	// Two slots: what is on screen and what comes next.
+	GpuImage current;
+	GpuImage next;
+	bool transitioning = false;
+	TimePoint slideStart;
+	TimePoint transitionStart;
+	float transitionProgress = 0.0f;
+	bool glReady = false;
 
 	ffglex::FFGLShader shader;
 	ffglex::FFGLScreenQuad quad;
-	GLuint texture  = 0;
-	int imageWidth  = 0;
-	int imageHeight = 0;
+	char displayBuffer[ 64 ] = {};
 };
