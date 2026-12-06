@@ -17,7 +17,7 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 | v0.8.0 | Tipos de transição | ✅ |
 | v0.9.0 | Gestão da pasta (ordem aleatória, loop, Atualizar sem cortar) | ✅ |
 | v0.9.1 | Recarga automática removida (plugin mais leve) | ✅ |
-| v0.10.0 | Miniatura do clipe (hoje fica preta) | ⬜ |
+| v0.10.0 | Miniatura do clipe (arte própria sem pasta) | ✅ |
 | v1.0.0 | Pronto para produção | ⬜ |
 
 ---
@@ -112,27 +112,25 @@ próprio sistema.
 ### v0.9.1: Recarga automática removida
 - [x] Sem thread vigiando a pasta: ela só é lida ao escolhê-la e no **Atualizar**
 
+### v0.10.0: Miniatura do clipe
+O FFGL não tem como o plugin fornecer um ícone ou miniatura: o Resolume tira a miniatura do que o
+plugin desenha ao criar o clipe, quando ainda não há pasta, por isso saía preta.
+- [x] Sem pasta escolhida, o plugin desenha uma arte própria (fotos empilhadas + "SLIDESHOW"),
+      então o clipe já nasce com miniatura reconhecível
+- [x] Arte procedural no shader (sem textura nem arquivo); com uma pasta escolhida, nada muda na saída
+- [x] Guia: com uma imagem no ar, *Thumbnail* → *Update* troca a miniatura por ela (testado no Mac)
+- [x] Testado no `render_test` (1280×720, 6144×1536 e retrato 1080×1920)
+- [ ] 🧪 Testar no Resolume (Mac): clipe novo nasce com a arte na miniatura
+
 ---
 
 ## 🔨 Em andamento
 
-Nada no momento. Próximo: v0.10.0.
+Nada no momento. Próximo: v1.0.0.
 
 ---
 
 ## ⬜ A fazer
-
-### v0.10.0: Miniatura do clipe
-Hoje o clipe do Slideshow aparece preto na grade do Resolume. O FFGL não tem como o plugin
-fornecer um ícone ou miniatura própria: o Resolume tira a miniatura do primeiro quadro que o plugin
-desenha ao criar o clipe, quando ainda não há pasta escolhida, por isso sai preto. Com uma imagem
-no ar, o clique direito → *Thumbnail* → *Update* funciona (testado no Mac).
-- [ ] Sem pasta escolhida, o plugin desenha uma arte própria (ícone + "Slideshow"), então o clipe
-      já nasce com miniatura reconhecível
-- [ ] A arte vai embutida no plugin (sem arquivo externo) e só aparece sem pasta: com uma pasta
-      escolhida, nada muda na saída
-- [ ] Guia: depois de escolher a pasta, *Thumbnail* → *Update* para a miniatura mostrar a imagem
-- [ ] Testar no Resolume (Mac) e no Windows da igreja
 
 ### v1.0.0: Pronto para produção
 - [ ] Teste de longa duração (horas) no Windows

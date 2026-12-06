@@ -5,6 +5,21 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.10.0] - 2026-12-06
+
+Miniatura do clipe.
+
+### Adicionado
+- Sem pasta escolhida, o plugin mostra uma arte própria (fotos empilhadas e o nome
+  "SLIDESHOW") em vez de preto. Como o Resolume tira a miniatura do clipe do que o plugin
+  desenha ao ser criado, todo clipe novo do Slideshow já nasce com uma miniatura reconhecível
+  na grade. Com uma pasta escolhida, nada muda no que vai para o telão.
+- Para a miniatura mostrar uma das suas imagens: com ela no ar, botão direito no clipe →
+  **Thumbnail** → **Update**.
+
+### Alterado
+- Apagar o caminho em **Pasta** agora mostra essa arte na saída, em vez de preto.
+
 ## [0.9.1] - 2026-12-06
 
 ### Removido
