@@ -41,6 +41,13 @@ Mudou as imagens da pasta com o Resolume aberto? Clique em **Atualizar**.
 | **Fundo** | O que aparece em volta de uma imagem que não ocupa o canvas inteiro: `Preto`, `Desfocado` (a própria imagem ampliada e desfocada) ou `Transparente` (mostra as layers de baixo) |
 | **Desfoque** | Intensidade do desfoque (só com Fundo = Desfocado) |
 | **Brilho fundo** | Escurece o fundo desfocado para a arte se destacar (só com Fundo = Desfocado) |
+| **Anterior** / **Proxima** | Volta ou avança uma imagem na hora (com a transição normal) e o tempo recomeça |
+| **Pausar** | Segura a imagem atual. Aperte de novo (o botão passa a se chamar "Continuar (pausado)") para seguir de onde parou |
+| **Reiniciar** | Volta à primeira imagem |
+| **Proxima em** | Só leitura: quanto falta para a próxima imagem e a posição na pasta, por exemplo `7 s (3/8)` |
+
+Os botões podem ser mapeados no teclado, MIDI ou OSC pelo próprio Resolume (clique com o botão
+direito no parâmetro).
 
 Formatos: PNG, JPG, BMP e TGA. Imagens com outra proporção ficam centralizadas, inteiras, e o
 espaço que sobra segue o parâmetro **Fundo**. PNGs com transparência ficam sobre o fundo escolhido.

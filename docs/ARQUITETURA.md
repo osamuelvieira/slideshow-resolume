@@ -62,6 +62,25 @@ Existem dois slots: **current** (no ar) e **next** (a próxima imagem, carregand
 - O relógio é o `std::chrono::steady_clock`. Ele não depende do tempo do clipe nem do deck
   aberto.
 
+## Controles manuais e contagem regressiva
+
+- **Anterior / Proxima** (`StepBy`) e **Reiniciar** (`GoTo(0)`) escolhem a imagem desejada
+  (`wantedIndex`) e ligam `advanceNow`: ela entra com a transição normal assim que estiver
+  pronta, e o timer recomeça. A imagem que estava carregada para outro índice é descartada.
+- Apertar durante uma transição a conclui na hora antes de seguir.
+- Toques seguidos somam mesmo antes de a imagem carregar (a base é `wantedIndex` enquanto
+  `advanceNow` estiver ligado). Arquivo quebrado é pulado no sentido do toque (`direction`).
+- Se o destino é a própria imagem no ar (pasta com uma imagem, Reiniciar já na primeira), só
+  o timer recomeça.
+- **Pausar** é um botão (evento) que alterna, e não um liga/desliga: assim uma composição salva
+  durante a pausa nunca abre pausada. Pausado, o tempo do slide fica congelado em `pausedAt`;
+  uma transição já em andamento termina normalmente. O nome do botão vira
+  "Continuar (pausado)" (`SetParamDisplayName`).
+- **Proxima em** é um parâmetro de texto só de leitura: `7 s (3/8)`, `pausado - 7 s (3/8)`,
+  `carregando (3/8)`, `imagem unica (1/1)`, `sem imagens` ou `-`. O texto é recalculado a cada
+  quadro e, quando muda (cerca de uma vez por segundo), o plugin dispara `FF_EVENT_FLAG_VALUE`
+  para o Resolume reler. Edições no campo são ignoradas.
+
 ## Fundo (Preto / Desfocado / Transparente)
 
 Uma imagem com proporção diferente do canvas é desenhada inteira (fit). O que aparece em volta
@@ -117,3 +136,8 @@ O Resolume salva os valores dos parâmetros **pelo nome**. Por isso:
   O teste preenche o parâmetro Pasta com a pasta dada. Imprime a cor no centro e na borda a cada
   0,1 s e o pior quadro. Esperado: fade-in, troca a
   cada 1 s, `02b_quebrada.png` pulada, quadrado azul com barras pretas (fit), volta ao vermelho.
+- Botões em tempos definidos, com o texto de "Proxima em" em cada linha:
+  ```bash
+  RENDER_TEST_ACOES="1.2:proxima,3:pausar,5.5:pausar,6.3:anterior,7.5:reiniciar" \
+    ./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/lib/Avisos 3 0.2 9
+  ```
