@@ -15,7 +15,7 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 | v0.6.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) e contagem regressiva | ✅ |
 | v0.7.0 | Enquadramento (Fit, Fill, Stretch, Original) | ✅ |
 | v0.8.0 | Tipos de transição | ✅ |
-| v0.9.0 | Gestão da pasta (ordem aleatória, loop, Atualizar sem cortar) | ✅ 🧪 Resolume |
+| v0.9.0 | Gestão da pasta (ordem aleatória, loop, Atualizar sem cortar) | ✅ |
 | v0.9.1 | Recarga automática removida (plugin mais leve) | ✅ |
 | v0.10.0 | Duração por imagem pelo nome do arquivo | ⬜ |
 | v1.0.0 | Pronto para produção | ⬜ |
@@ -107,7 +107,7 @@ próprio sistema.
 - [x] Parâmetro **Loop**: desligado, para na última imagem (`fim (n/n)`)
 - [x] Testado no `render_test` (Atualizar depois de criar/apagar arquivos com o show rodando;
       6144×1536) e em testes unitários (playlist)
-- [ ] 🧪 Testar no Resolume: Ordem, Loop e Atualizar depois de copiar/apagar imagens com o clipe no ar
+- [x] Testado no Resolume (Mac, v0.9.1): Ordem, Loop e Atualizar depois de copiar/apagar imagens com o clipe no ar
 
 ### v0.9.1: Recarga automática removida
 - [x] Sem thread vigiando a pasta: ela só é lida ao escolhê-la e no **Atualizar**
