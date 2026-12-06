@@ -5,9 +5,11 @@
 ```
  Resolume (thread de render)                         Thread de fundo
  ─────────────────────────────────────────────       ─────────────────────
- Pasta (texto) / Escolher pasta / Atualizar → folderDirty
+ Pasta (texto) / Escolher pasta → folderDirty
  ProcessOpenGL (a cada quadro):
    1. folderDirty? → ScanImageFolder → ResetPlayback
+      pasta mudou? ◄──────────────────────────────────── FolderWatcher (relê a cada 1 s)
+        → ApplyFolderChange (imagem no ar continua)
    2. ReceiveDecodedImage ◄──────────────────────────── ImageLoader (stb_image)
         ok → next.Begin(imagem)                          decodifica PNG/JPG → RGBA
         erro → loga, pula para a seguinte
@@ -24,7 +26,9 @@
 | `src/Slideshow.*` | Plugin FFGL: parâmetros, ciclo de vida GL, linha do tempo, desenho |
 | `src/ImageLoader.*` | Thread que decodifica imagens e gera a miniatura. Só a requisição mais recente importa |
 | `src/GpuImage.*` | Textura da imagem (enviada em blocos ao longo de vários quadros) + textura da miniatura |
-| `src/FolderScanner.*` | Lista as imagens da pasta em ordem natural e ignora arquivos ocultos |
+| `src/FolderScanner.*` | Lista as imagens da pasta (com tamanho e data) em ordem natural e ignora arquivos ocultos |
+| `src/FolderWatcher.*` | Thread que relê a pasta a cada 1 s e avisa quando as imagens mudam |
+| `src/Playlist.*` | Funções puras da ordem aleatória (volta nova, mesclagem com a pasta) |
 | `src/FolderPicker*` | Janela de pastas nativa (Windows: IFileOpenDialog, macOS: NSOpenPanel), sem bloquear |
 | `src/StbImage.cpp` | Implementação do stb_image (PNG, JPG, BMP, TGA; caminhos UTF-8 no Windows) |
 
@@ -46,6 +50,42 @@ A API FFGL só tem seletor de **arquivo**, não de pasta. Por isso:
   (`SetParamDisplayName`).
 - Não existe diretório padrão: sem pasta, o slideshow fica desligado.
 
+## Recarga automática
+
+- `FolderWatcher` relê a pasta numa thread própria a cada 1 s (acesso a disco pode ser lento no
+  Windows, com antivírus ou unidade de rede). Cada arquivo é comparado por caminho, tamanho e data.
+- Uma mudança só é entregue depois de **duas leituras iguais seguidas**, ou seja, um arquivo ainda
+  sendo copiado (tamanho ou data mudando) não entra pela metade. A detecção leva cerca de 2 s.
+- `ApplyFolderChange` monta a playlist nova e `ReplacePlaylist` reencontra **pelo caminho** a
+  imagem no ar, a que está carregada em `next`, a que está decodificando e a desejada:
+  - a imagem no ar nunca sai do ar: se o arquivo foi apagado, ela termina o seu tempo
+    (`Index() == -1`, a posição some de "Proxima em") e o show segue com a imagem que vinha depois;
+  - uma imagem já carregada (ou em decodificação) cujo arquivo foi **substituído** (tamanho ou
+    data diferentes) é descartada e lida de novo;
+  - durante uma transição, as duas imagens continuam; o que vem depois é decidido no fim dela;
+  - pasta vazia: a última imagem fica no ar, "Proxima em" mostra `sem imagens`.
+- **Atualizar** faz a mesma releitura na hora (na thread de render, como a escolha de pasta) e não
+  recomeça mais da primeira imagem. Para isso existe **Reiniciar**.
+
+## Ordem e Loop
+
+- `folderFiles` é a pasta em ordem natural; `files` é a **playlist** (igual, ou embaralhada).
+  Todos os índices (`current`, `next`, `wantedIndex`, `loadingIndex`) se referem a `files`.
+- `Following(i)` / `Preceding(i)` dão a imagem seguinte/anterior: com Loop desligado, `-1` depois
+  da última (fim do show: `wantedIndex = -1`, nada é carregado e "Proxima em" mostra `fim (n/n)`).
+  Religar o Loop retoma de onde parou. Anterior/Proxima param na primeira/última imagem.
+- **Aleatoria**: ao passar da última imagem, `Following` sorteia a volta nova (`NewRound`), que
+  não começa com a imagem no ar. Como a lista muda enquanto a última imagem da volta ainda está no
+  ar, ela perde o índice e fica marcada com `lastOfRound` (mostra `n/n`). Limitação: **Anterior**
+  na primeira imagem da volta vai para a última da volta nova, não para a da volta anterior.
+- Arquivo quebrado no começo da volta nova faria a imagem no ar se repetir logo em seguida: nesse
+  caso ela é trocada de lugar com uma posição posterior da volta.
+- Mudar **Ordem** no meio do show: na aleatória, a imagem no ar vira a 1ª da volta e o resto é
+  sorteado (`ShuffledAfter`); por nome, a lista volta à ordem natural e segue da imagem no ar.
+- Na aleatória, arquivos novos entram em posições sorteadas **depois** da imagem no ar
+  (`MergeShuffled`), para aparecerem ainda nesta volta; os demais mantêm a ordem.
+- Ordem e Loop são aplicados na thread GL (`orderDirty`/`loopDirty`), junto com a playlist.
+
 ## Linha do tempo
 
 Existem dois slots: **current** (no ar) e **next** (a próxima imagem, carregando ou pronta).
@@ -58,7 +98,7 @@ Existem dois slots: **current** (no ar) e **next** (a próxima imagem, carregand
 - A primeira imagem entra com um fade a partir do fundo preto.
 - Ao trocar de pasta, a imagem no ar continua visível e faz crossfade para a primeira imagem
   da nova pasta. Nunca há flash preto no telão.
-- Se todas as imagens falharem, o plugin para de tentar até a pasta ser escolhida de novo.
+- Se todas as imagens falharem, o plugin para de tentar até a pasta mudar (ou **Atualizar**).
 - O relógio é o `std::chrono::steady_clock`. Ele não depende do tempo do clipe nem do deck
   aberto.
 
@@ -158,13 +198,14 @@ O Resolume salva os valores dos parâmetros **pelo nome**. Por isso:
 
 ## Testes
 
-- `ctest --test-dir build`: testes unitários do `FolderScanner` (ordenação e filtros).
+- `ctest --test-dir build`: testes unitários do `FolderScanner` (ordenação e filtros), da
+  playlist aleatória e do `FolderWatcher` (cria e apaga arquivos numa pasta temporária).
 - `build/render_test` (só macOS): host FFGL fora da tela. Exemplo:
   ```bash
   python3 tests/render/make_images.py /tmp/lib/Avisos
   ./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/lib/Avisos 1 0.2 4.3
   ```
-  Argumentos extras: `[largura] [altura] [fundo 0/1/2] [ajuste 0/1/2/3] [tipo transicao 0..4]`. Com `RENDER_TEST_SNAPSHOT=/tmp/q.ppm`,
+  Argumentos extras: `[largura] [altura] [fundo 0/1/2] [ajuste 0/1/2/3] [tipo transicao 0..4] [ordem 0/1] [loop 1/0]`. Com `RENDER_TEST_SNAPSHOT=/tmp/q.ppm`,
   o último quadro é salvo (`sips -s format png /tmp/q.ppm --out /tmp/q.png` para abrir).
   O teste preenche o parâmetro Pasta com a pasta dada. Imprime a cor no centro e na borda a cada
   0,1 s e o pior quadro. Esperado: fade-in, troca a
@@ -174,3 +215,7 @@ O Resolume salva os valores dos parâmetros **pelo nome**. Por isso:
   RENDER_TEST_ACOES="1.2:proxima,3:pausar,5.5:pausar,6.3:anterior,7.5:reiniciar" \
     ./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/lib/Avisos 3 0.2 9
   ```
+  Ordem e Loop também mudam no tempo: `nome`, `aleatoria`, `loop`, `semloop`
+  (ex.: `RENDER_TEST_ACOES="1.5:semloop,4.5:loop,5.2:aleatoria"`).
+- Recarga automática: rodar o `render_test` e, em paralelo, criar/apagar arquivos na pasta
+  (ex.: `( sleep 3; cp nova.tga pasta/; sleep 4; rm pasta/02_verde.tga ) & ./build/render_test ...`).
