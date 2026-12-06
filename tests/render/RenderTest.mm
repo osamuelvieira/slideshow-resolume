@@ -109,6 +109,8 @@ int main( int argc, char** argv )
 		glFinish();
 		double ms = std::chrono::duration< double, std::milli >( std::chrono::steady_clock::now() - frameStart ).count();
 		worstMs   = ms > worstMs ? ms : worstMs;
+		if( ms > 8.0 )
+			std::printf( "  quadro lento: %.1f ms em t=%.2f\n", ms, t );
 
 		if( t - lastPrint >= 0.1 )
 		{

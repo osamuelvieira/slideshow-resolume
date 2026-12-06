@@ -15,9 +15,10 @@ enum ParamIndex : FFUInt32
 	PI_TRANSITION_SECONDS,
 };
 
-// Upload budget per frame. 4 MB ≈ 170 rows of a 6144-wide image (~2 ms on the GPU), so a
-// full 6144x1536 image reaches the GPU in ~9 frames (~150 ms) without a visible frame drop.
-static const size_t UPLOAD_BYTES_PER_FRAME = 4 * 1024 * 1024;
+// Upload budget per frame. 2 MB ≈ 85 rows of a 6144-wide image, so a full 6144x1536 image
+// reaches the GPU in ~18 frames (~300 ms at 60 fps), far below any slide duration, while
+// keeping every frame light.
+static const size_t UPLOAD_BYTES_PER_FRAME = 2 * 1024 * 1024;
 
 static CFFGLPluginInfo PluginInfo(
 	PluginFactory< Slideshow >,
