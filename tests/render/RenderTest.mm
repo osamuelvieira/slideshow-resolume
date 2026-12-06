@@ -1,7 +1,9 @@
 // Headless FFGL host for macOS: loads the plugin, renders it offscreen and prints the colour
 // at the centre and left edge of the output over time, plus the slowest frame.
 //
-//   render_test <plugin binary> <any image in folder> [tempo=1] [transicao=0.2] [segundos=4.3] [largura=400] [altura=100]
+//   render_test <plugin binary> <image folder> [tempo=1] [transicao=0.2] [segundos=4.3] [largura=400] [altura=100]
+//
+// The folder's parent is used as the plugin's library and the folder is selected in "Pasta".
 //
 // Use with images from make_images.py to check timing, transitions, fit and frame cost.
 #include <OpenGL/OpenGL.h>
@@ -14,6 +16,18 @@
 #include <thread>
 #define TARGET_OS_MAC 1
 #include <ffgl/FFGL.h>
+#include <filesystem>
+#include <string>
+#include "Library.h"
+
+// Must match ParamIndex in src/Slideshow.cpp.
+enum : unsigned
+{
+	PI_FOLDER             = 0,
+	PI_SLIDE_SECONDS      = 2,
+	PI_TRANSITION_SECONDS = 3,
+	PI_LIBRARY            = 4,
+};
 
 static FF_Main_FuncPtr pluginMain = nullptr;
 
@@ -44,7 +58,7 @@ int main( int argc, char** argv )
 {
 	if( argc < 3 )
 	{
-		std::printf( "uso: %s <plugin> <imagem> [tempo] [transicao] [segundos] [largura] [altura]\n", argv[ 0 ] );
+		std::printf( "uso: %s <plugin> <pasta> [tempo] [transicao] [segundos] [largura] [altura]\n", argv[ 0 ] );
 		return 2;
 	}
 	float slide      = argc > 3 ? std::atof( argv[ 3 ] ) : 1.0f;
@@ -88,9 +102,16 @@ int main( int argc, char** argv )
 		return 1;
 	}
 
-	SetFloat( instance, 1, slide );
-	SetFloat( instance, 2, transition );
-	SetText( instance, 0, argv[ 2 ] );
+	std::filesystem::path folder = std::filesystem::u8path( argv[ 2 ] );
+	if( !folder.has_filename() )
+		folder = folder.parent_path();// tolerate a trailing slash
+	std::string libraryPath = folder.parent_path().u8string();
+	std::string folderName = folder.filename().u8string();
+
+	SetFloat( instance, PI_SLIDE_SECONDS, slide );
+	SetFloat( instance, PI_TRANSITION_SECONDS, transition );
+	SetText( instance, PI_LIBRARY, libraryPath.c_str() );
+	SetFloat( instance, PI_FOLDER, FolderOptionValue( folderName ) );
 
 	ProcessOpenGLStruct process = {};
 	process.HostFBO             = fbo;

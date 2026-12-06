@@ -1,5 +1,6 @@
 #include "Slideshow.h"
 #include "FolderScanner.h"
+#include "Library.h"
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -7,13 +8,18 @@
 using namespace ffglex;
 
 // Parameter names identify the values saved in Resolume compositions:
-// never rename or reorder them once released. Keep them ASCII.
+// never rename or reorder them once released (new ones go at the end). Keep them ASCII.
+// (v0.3.0 deliberately broke compatibility with the v0.1/v0.2 test releases.)
 enum ParamIndex : FFUInt32
 {
-	PI_IMAGES = 0,
+	PI_FOLDER = 0,         // option: subfolder of the library
+	PI_REFRESH,            // event: re-read the library and the selected folder
 	PI_SLIDE_SECONDS,
 	PI_TRANSITION_SECONDS,
+	PI_LIBRARY,            // text: library folder ("" = Documents/Slideshow)
 };
+
+static const float NO_FOLDER_VALUE = 0.0f;
 
 // Upload budget per frame. 2 MB ≈ 85 rows of a 6144-wide image, so a full 6144x1536 image
 // reaches the GPU in ~18 frames (~300 ms at 60 fps), far below any slide duration, while
@@ -80,9 +86,14 @@ Slideshow::Slideshow()
 	SetMinInputs( 0 );
 	SetMaxInputs( 0 );
 
-	SetFileParamInfo( PI_IMAGES, "Imagens", SupportedImageExtensions(), "" );
+	SetOptionParamInfo( PI_FOLDER, "Pasta", 1, NO_FOLDER_VALUE );
+	SetParamElementInfo( PI_FOLDER, 0, "(nenhuma)", NO_FOLDER_VALUE );
+	SetParamInfof( PI_REFRESH, "Atualizar", FF_TYPE_EVENT );
 	AddRangeParam( PI_SLIDE_SECONDS, "Tempo (s)", slideSeconds, 1.0f, 120.0f );
 	AddRangeParam( PI_TRANSITION_SECONDS, "Transicao (s)", transitionSeconds, 0.0f, 5.0f );
+	SetParamInfo( PI_LIBRARY, "Biblioteca", FF_TYPE_TEXT, "" );
+
+	RefreshLibrary( false );
 
 	FFGLLog::LogToHost( "Slideshow " SLIDESHOW_VERSION_STRING " criado" );
 }
@@ -96,6 +107,61 @@ void Slideshow::AddRangeParam( unsigned int index, const char* name, float defau
 	if( ParamInfo* info = FindParamInfo( index ) )
 		info->defaultFloatVal = defaultValue;
 	SetParamRange( index, min, max );
+}
+
+// Re-reads the library and rebuilds the "Pasta" option list.
+void Slideshow::RefreshLibrary( bool raiseEvent )
+{
+	bool isDefault = libraryText.empty();
+	libraryRoot    = isDefault ? DefaultLibraryPath() : libraryText;
+	if( isDefault )
+		EnsureFolderExists( libraryRoot );// so the operator finds it right away
+
+	folders = ListLibrary( libraryRoot );
+
+	std::vector< std::string > names  = { "(nenhuma)" };
+	std::vector< float > values       = { NO_FOLDER_VALUE };
+	bool selectionFound               = selectedFolderValue == NO_FOLDER_VALUE;
+	for( const LibraryFolder& folder : folders )
+	{
+		names.push_back( folder.name + " (" + std::to_string( folder.imageCount ) + ")" );
+		values.push_back( folder.value );
+		if( folder.value == selectedFolderValue )
+			selectionFound = true;
+	}
+	// Keep a saved/selected folder that disappeared visible, so the host value stays valid
+	// and the operator sees what happened.
+	if( !selectionFound )
+	{
+		names.push_back( ( selectedFolderName.empty() ? std::string( "?" ) : selectedFolderName ) + " (nao encontrada)" );
+		values.push_back( selectedFolderValue );
+	}
+	SetParamElements( PI_FOLDER, names, values, raiseEvent );
+
+	std::string message = "Slideshow: biblioteca " + libraryRoot + " com " + std::to_string( folders.size() ) + " pasta(s)";
+	FFGLLog::LogToHost( message.c_str() );
+
+	ApplyFolderSelection();
+}
+
+// Points the slideshow at the folder matching `selectedFolderValue` (or at nothing).
+void Slideshow::ApplyFolderSelection()
+{
+	std::string newPath;
+	for( const LibraryFolder& folder : folders )
+	{
+		if( folder.value == selectedFolderValue )
+		{
+			newPath            = folder.path;
+			selectedFolderName = folder.name;
+			break;
+		}
+	}
+	if( newPath != folderPath )
+	{
+		folderPath  = newPath;
+		folderDirty = true;
+	}
 }
 
 FFResult Slideshow::InitGL( const FFGLViewportStruct* vp )
@@ -280,8 +346,9 @@ FFResult Slideshow::ProcessOpenGL( ProcessOpenGLStruct* )
 	if( folderDirty )
 	{
 		folderDirty = false;
-		files       = ScanImageFolder( selectedPath );
-		std::string message = "Slideshow: " + std::to_string( files.size() ) + " imagem(ns) na pasta";
+		files       = ScanImageFolder( folderPath );
+		std::string message = "Slideshow: " + std::to_string( files.size() ) + " imagem(ns) em " +
+		                      ( folderPath.empty() ? std::string( "(nenhuma pasta)" ) : folderPath );
 		FFGLLog::LogToHost( message.c_str() );
 		ResetPlayback( 0 );
 	}
@@ -300,6 +367,29 @@ FFResult Slideshow::SetFloatParameter( unsigned int index, float value )
 {
 	switch( index )
 	{
+	case PI_FOLDER:
+		if( value != selectedFolderValue )
+		{
+			selectedFolderValue = value;
+			selectedFolderName.clear();
+			ApplyFolderSelection();
+			// Unknown folder (e.g. a composition saved with another library): list it as
+			// "not found" so the host's value always matches an option.
+			if( folderPath.empty() && value != NO_FOLDER_VALUE )
+				RefreshLibrary( true );
+		}
+		return FF_SUCCESS;
+	case PI_REFRESH:
+	{
+		bool pressed = value > 0.5f;
+		if( pressed && !refreshHeld )
+		{
+			RefreshLibrary( true );
+			folderDirty = true;// re-read the images even if the folder did not change
+		}
+		refreshHeld = pressed;
+		return FF_SUCCESS;
+	}
 	case PI_SLIDE_SECONDS:
 		slideSeconds = std::max( 1.0f, value );
 		return FF_SUCCESS;
@@ -315,6 +405,10 @@ float Slideshow::GetFloatParameter( unsigned int index )
 {
 	switch( index )
 	{
+	case PI_FOLDER:
+		return selectedFolderValue;
+	case PI_REFRESH:
+		return refreshHeld ? 1.0f : 0.0f;
 	case PI_SLIDE_SECONDS:
 		return slideSeconds;
 	case PI_TRANSITION_SECONDS:
@@ -326,29 +420,38 @@ float Slideshow::GetFloatParameter( unsigned int index )
 
 FFResult Slideshow::SetTextParameter( unsigned int index, const char* value )
 {
-	if( index != PI_IMAGES )
+	if( index != PI_LIBRARY )
 		return FF_FAIL;
 
-	std::string newPath = value ? value : "";
-	if( newPath == selectedPath )
+	std::string newLibrary = value ? value : "";
+	// Accept paths pasted with quotes (Windows "Copy as path") or trailing spaces.
+	while( !newLibrary.empty() && ( newLibrary.back() == ' ' || newLibrary.back() == '"' ) )
+		newLibrary.pop_back();
+	while( !newLibrary.empty() && ( newLibrary.front() == ' ' || newLibrary.front() == '"' ) )
+		newLibrary.erase( newLibrary.begin() );
+	if( newLibrary == libraryText )
 		return FF_SUCCESS;
 
-	selectedPath = newPath;
-	folderDirty  = true;// scanned on the next frame
+	libraryText = newLibrary;
+	RefreshLibrary( true );
 	return FF_SUCCESS;
 }
 
 char* Slideshow::GetTextParameter( unsigned int index )
 {
-	if( index != PI_IMAGES )
+	if( index != PI_LIBRARY )
 		return nullptr;
-	return const_cast< char* >( selectedPath.c_str() );
+	return const_cast< char* >( libraryText.c_str() );
 }
 
 char* Slideshow::GetParameterDisplay( unsigned int index )
 {
 	switch( index )
 	{
+	case PI_FOLDER:
+		std::snprintf( displayBuffer, sizeof( displayBuffer ), "%s",
+		               selectedFolderName.empty() ? "(nenhuma)" : selectedFolderName.c_str() );
+		return displayBuffer;
 	case PI_SLIDE_SECONDS:
 	case PI_TRANSITION_SECONDS:
 		std::snprintf( displayBuffer, sizeof( displayBuffer ), "%.1f s", GetFloatParameter( index ) );

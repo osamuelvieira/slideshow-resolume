@@ -30,6 +30,8 @@ add_library(Slideshow MODULE
     src/GpuImage.h
     src/FolderScanner.cpp
     src/FolderScanner.h
+    src/Library.cpp
+    src/Library.h
     src/StbImage.cpp
     ${FFGL_DIR}/source/lib/FFGLSDK.cpp
 )
@@ -55,7 +57,7 @@ if(WIN32)
     target_compile_definitions(Slideshow PRIVATE
         GLEW_STATIC WIN32 _WINDOWS _USRDLL NOMINMAX _CRT_SECURE_NO_WARNINGS)
     target_sources(Slideshow PRIVATE cmake/Slideshow.def)
-    target_link_libraries(Slideshow PRIVATE ${GLEW_DIR}/lib/Release/x64/glew32s.lib opengl32)
+    target_link_libraries(Slideshow PRIVATE ${GLEW_DIR}/lib/Release/x64/glew32s.lib opengl32 shell32 ole32)
     # Static CRT: the DLL does not depend on the VC++ redistributable being installed.
     set_property(TARGET Slideshow PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     target_compile_options(Slideshow PRIVATE /W3 /utf-8)
@@ -91,7 +93,10 @@ install(TARGETS Slideshow
 option(SLIDESHOW_BUILD_TESTS "Build unit tests" ON)
 if(SLIDESHOW_BUILD_TESTS)
     enable_testing()
-    add_executable(slideshow_tests tests/FolderScannerTests.cpp src/FolderScanner.cpp)
+    add_executable(slideshow_tests tests/FolderScannerTests.cpp src/FolderScanner.cpp src/Library.cpp)
+    if(WIN32)
+        target_link_libraries(slideshow_tests PRIVATE shell32 ole32)
+    endif()
     target_include_directories(slideshow_tests PRIVATE src)
     if(MSVC)
         target_compile_options(slideshow_tests PRIVATE /utf-8)
@@ -101,8 +106,8 @@ endif()
 
 # Headless render test (macOS only): see tests/render/RenderTest.mm
 if(SLIDESHOW_BUILD_TESTS AND APPLE)
-    add_executable(render_test tests/render/RenderTest.mm)
-    target_include_directories(render_test PRIVATE ${FFGL_DIR}/source/lib)
+    add_executable(render_test tests/render/RenderTest.mm src/Library.cpp src/FolderScanner.cpp)
+    target_include_directories(render_test PRIVATE ${FFGL_DIR}/source/lib src)
     target_compile_options(render_test PRIVATE -Wno-deprecated-declarations)
     target_link_libraries(render_test PRIVATE "-framework OpenGL")
     add_dependencies(render_test Slideshow)
