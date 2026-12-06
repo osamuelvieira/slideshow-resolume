@@ -26,6 +26,8 @@ add_library(Slideshow MODULE
     src/Slideshow.h
     src/ImageLoader.cpp
     src/ImageLoader.h
+    src/GpuImage.cpp
+    src/GpuImage.h
     src/FolderScanner.cpp
     src/FolderScanner.h
     src/StbImage.cpp
