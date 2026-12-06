@@ -95,7 +95,7 @@ próprio sistema.
 - [x] Push e Wipe no sentido contrário ao apertar **Anterior**
 - [x] Com `Corte`, o parâmetro Transicao (s) fica escondido
 - [x] Testado no `render_test` (os 5 tipos, Anterior com Push; 6144×1536 com fundo desfocado)
-- [ ] 🧪 Testar no Resolume (Mac): menu, os cinco tipos e Transicao (s) sumindo com Corte
+- [x] Testado no Resolume (Mac): menu, os cinco tipos e Transicao (s) sumindo com Corte
 
 ---
 
