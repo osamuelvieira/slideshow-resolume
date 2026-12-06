@@ -5,6 +5,26 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-12-06
+
+Seleção de pasta por lista.
+
+### Adicionado
+- Biblioteca de slideshows: cada subpasta de **`Documentos\Slideshow`** é um slideshow. A pasta
+  é criada automaticamente.
+- Parâmetro **Pasta**: menu com as subpastas e o número de imagens de cada uma. `(nenhuma)`
+  desliga o slideshow.
+- Botão **Atualizar**: relê a lista de pastas e as imagens da pasta escolhida.
+- Parâmetro **Biblioteca**: usa outra pasta como biblioteca (aceita caminho colado entre aspas).
+- A pasta escolhida é guardada pelo nome: continua certa se outras pastas forem criadas. Se for
+  apagada, aparece como "(nao encontrada)".
+
+### Removido
+- Parâmetro **Imagens** (seletor de arquivo), substituído por **Pasta**.
+
+### Atenção
+- Composições salvas com as versões de teste 0.1/0.2 precisam escolher a pasta de novo.
+
 ## [0.2.0] - 2026-12-06
 
 Slideshow básico: substitui o Autopilot.

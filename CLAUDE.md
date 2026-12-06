@@ -55,7 +55,7 @@ Testes (ver [docs/ARQUITETURA.md](docs/ARQUITETURA.md#testes)):
 ```bash
 ctest --test-dir build                       # unitários
 python3 tests/render/make_images.py /tmp/imgs  # imagens de teste
-./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/imgs/01_vermelho.tga
+./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/imgs
 ```
 
 Antes de cada release: build limpo, `ctest` e `render_test` (incluindo `--grande` para medir o

@@ -5,7 +5,7 @@
 ```
  Resolume (thread de render)                         Thread de fundo
  ─────────────────────────────────────────────       ─────────────────────
- SetTextParameter("Imagens")  → folderDirty
+ Pasta / Atualizar / Biblioteca → RefreshLibrary → folderDirty
  ProcessOpenGL (a cada quadro):
    1. folderDirty? → ScanImageFolder → ResetPlayback
    2. ReceiveDecodedImage ◄──────────────────────────── ImageLoader (stb_image)
@@ -25,7 +25,23 @@
 | `src/ImageLoader.*` | Thread que decodifica imagens. Só a requisição mais recente importa |
 | `src/GpuImage.*` | Uma textura GL. Recebe a imagem em blocos ao longo de vários quadros |
 | `src/FolderScanner.*` | Lista as imagens da pasta em ordem natural e ignora arquivos ocultos |
+| `src/Library.*` | Biblioteca: subpastas oferecidas no menu "Pasta", e a pasta Documentos do sistema |
 | `src/StbImage.cpp` | Implementação do stb_image (PNG, JPG, BMP, TGA; caminhos UTF-8 no Windows) |
+
+## Seleção de pasta (biblioteca)
+
+A API FFGL só tem seletor de arquivo. Por isso, o plugin lista as subpastas de uma **biblioteca**
+(`Biblioteca`, ou `Documentos/Slideshow` quando vazio) num parâmetro de opções, **Pasta**.
+
+- O valor de cada opção é um hash de 24 bits do nome da pasta (`FolderOptionValue`), nunca o
+  índice. Assim, uma composição salva continua apontando para a mesma pasta mesmo que outras
+  pastas sejam criadas ou apagadas.
+- A lista é refeita (`SetParamElements` + evento) quando a Biblioteca muda e quando se clica em
+  Atualizar.
+- Se o valor escolhido não existir na lista (pasta apagada, ou composição de outra máquina), ele
+  aparece como `"<nome> (nao encontrada)"`, para o valor do host sempre corresponder a uma opção.
+- A biblioteca padrão é criada automaticamente. No Windows, a pasta Documentos vem de
+  `SHGetKnownFolderPath`, o que respeita o redirecionamento para o OneDrive.
 
 ## Linha do tempo
 
@@ -71,8 +87,9 @@ O Resolume salva os valores dos parâmetros **pelo nome**. Por isso:
 - `ctest --test-dir build`: testes unitários do `FolderScanner` (ordenação e filtros).
 - `build/render_test` (só macOS): host FFGL fora da tela. Exemplo:
   ```bash
-  python3 tests/render/make_images.py /tmp/imgs
-  ./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/imgs/01_vermelho.tga 1 0.2 4.3
+  python3 tests/render/make_images.py /tmp/lib/Avisos
+  ./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/lib/Avisos 1 0.2 4.3
   ```
-  Imprime a cor no centro e na borda a cada 0,1 s e o pior quadro. Esperado: fade-in, troca a
+  O teste usa a pasta-mãe como Biblioteca e seleciona a pasta no menu. Imprime a cor no centro e
+  na borda a cada 0,1 s e o pior quadro. Esperado: fade-in, troca a
   cada 1 s, `02b_quebrada.png` pulada, quadrado azul com barras pretas (fit), volta ao vermelho.

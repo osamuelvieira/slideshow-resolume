@@ -8,7 +8,7 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 |---|---|---|
 | v0.1.0 | Prova de conceito | ✅ |
 | v0.2.0 | Slideshow básico (pasta inteira, timer próprio, crossfade) | ✅ 🧪 Windows |
-| v0.3.0 | Seleção de pasta por lista (biblioteca) | 🔨 |
+| v0.3.0 | Seleção de pasta por lista (biblioteca) | ✅ |
 | v0.4.0 | Fundo desfocado para imagens que não ocupam o canvas | 🔨 |
 | v0.5.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) | ⬜ |
 | v0.6.0 | Enquadramento (Fit, Fill, Stretch, Original) | ⬜ |
@@ -38,19 +38,20 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 - [x] Testes: unitários + host de render headless (macOS)
 - [ ] 🧪 **Testar no Windows da igreja**: carregamento, cores/orientação, acentos, engasgos nas trocas
 
----
-
-## 🔨 Em andamento
-
 ### v0.3.0: Seleção de pasta por lista
 A API de plugins do Resolume só tem seletor de arquivo, não de pasta. Em vez dele, o plugin lista
 as subpastas de uma pasta **biblioteca**.
-- [ ] Biblioteca padrão `Documentos/Slideshow`, criada automaticamente
-- [ ] Parâmetro **Pasta**: menu com as subpastas e o número de imagens de cada uma
-- [ ] Botão **Atualizar**: relê a lista de pastas e as imagens da pasta escolhida
-- [ ] Parâmetro **Biblioteca**: caminho de outra pasta biblioteca (opcional)
-- [ ] A seleção é guardada pelo nome da pasta, então continua certa se outras pastas forem criadas
-- [ ] O seletor de imagem antigo ("Imagens") é removido
+- [x] Biblioteca padrão `Documentos/Slideshow`, criada automaticamente
+- [x] Parâmetro **Pasta**: menu com as subpastas e o número de imagens de cada uma
+- [x] Botão **Atualizar**: relê a lista de pastas e as imagens da pasta escolhida
+- [x] Parâmetro **Biblioteca**: caminho de outra pasta biblioteca (opcional)
+- [x] A seleção é guardada pelo nome da pasta, então continua certa se outras pastas forem criadas
+- [x] O seletor de imagem antigo ("Imagens") foi removido
+- [ ] 🧪 Confirmar no Resolume que o menu se atualiza ao vivo e que a pasta salva na composição é restaurada
+
+---
+
+## 🔨 Em andamento
 
 ### v0.4.0: Fundo desfocado
 Quando a imagem não ocupa 100% do canvas, o espaço que sobra pode ser preenchido por uma versão

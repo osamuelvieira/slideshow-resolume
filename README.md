@@ -22,17 +22,27 @@ Ele foi feito para substituir o Autopilot nos avisos de antes do culto:
 
 ## Uso rápido
 
-1. Coloque as imagens numa pasta. A ordem segue o nome do arquivo: `01_boas-vindas.png`, `02_agenda.jpg`…
-   (`2_` vem antes de `10_`).
+1. Na pasta **`Documentos\Slideshow`**, crie uma subpasta para cada slideshow e coloque as imagens
+   dentro dela. A pasta `Slideshow` é criada automaticamente na primeira vez que o plugin carrega.
+   ```
+   Documentos\Slideshow\
+     Domingo manha\   01_boas-vindas.png  02_agenda.jpg  10_ofertas.png
+     Santa Ceia\      ...
+   ```
+   A ordem segue o nome do arquivo (`2_` vem antes de `10_`).
 2. Arraste **Slideshow** para um slot de uma **layer dedicada**.
-3. No parâmetro **Imagens**, escolha qualquer imagem da pasta. A pasta inteira é carregada.
+3. No menu **Pasta**, escolha a subpasta. Ao lado do nome aparece quantas imagens ela tem.
 4. Dispare o clipe. Agora você pode trocar de aba à vontade: o slideshow continua rodando.
+
+Criou uma pasta nova ou mudou as imagens com o Resolume aberto? Clique em **Atualizar**.
 
 | Parâmetro | O que faz |
 |---|---|
-| **Imagens** | Qualquer imagem da pasta do slideshow. Para reler a pasta depois de mudar os arquivos, escolha **outra** imagem dela |
+| **Pasta** | Qual subpasta da biblioteca exibir. `(nenhuma)` desliga o slideshow |
+| **Atualizar** | Relê a lista de pastas e as imagens da pasta escolhida (recomeça da primeira) |
 | **Tempo (s)** | Quanto tempo cada imagem fica no ar (1–120 s, padrão 12) |
 | **Transicao (s)** | Duração do crossfade entre imagens (0–5 s, padrão 1; 0 = corte seco) |
+| **Biblioteca** | Opcional: caminho de outra pasta biblioteca. Vazio = `Documentos\Slideshow` |
 
 Formatos: PNG, JPG, BMP e TGA. Imagens com outra proporção ficam centralizadas com barras pretas.
 Se um arquivo estiver corrompido, ele é pulado.
