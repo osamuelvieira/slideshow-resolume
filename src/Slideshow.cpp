@@ -1,6 +1,7 @@
 #include "Slideshow.h"
 #include "FolderScanner.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <string>
 
@@ -19,6 +20,12 @@ enum ParamIndex : FFUInt32
 	PI_BACKGROUND,         // option: what fills the canvas around an image that does not cover it
 	PI_BLUR,               // 0..1, only with BG_BLURRED
 	PI_BG_BRIGHTNESS,      // 0..1, only with BG_BLURRED
+	PI_PREVIOUS,           // event: previous image (restarts the timer)
+	PI_NEXT,               // event: next image (restarts the timer)
+	PI_PAUSE,              // event: toggles pause. A button, not a toggle, so that a composition
+	                       // saved while paused never starts paused.
+	PI_RESTART,            // event: back to the first image
+	PI_COUNTDOWN,          // text, read-only: time left until the next image
 };
 
 enum BackgroundMode
@@ -160,6 +167,12 @@ Slideshow::Slideshow()
 	AddRangeParam( PI_BG_BRIGHTNESS, "Brilho fundo", backgroundBrightness, 0.0f, 1.0f );
 	UpdateBackgroundParamVisibility( false );
 
+	SetParamInfof( PI_PREVIOUS, "Anterior", FF_TYPE_EVENT );
+	SetParamInfof( PI_NEXT, "Proxima", FF_TYPE_EVENT );
+	SetParamInfof( PI_PAUSE, "Pausar", FF_TYPE_EVENT );
+	SetParamInfof( PI_RESTART, "Reiniciar", FF_TYPE_EVENT );
+	SetParamInfo( PI_COUNTDOWN, "Proxima em", FF_TYPE_TEXT, countdownText.c_str() );
+
 	FFGLLog::LogToHost( "Slideshow " SLIDESHOW_VERSION_STRING " criado" );
 }
 
@@ -267,19 +280,15 @@ int Slideshow::WrapIndex( int index ) const
 // new first image as soon as it is ready, so a folder change never flashes black on air.
 void Slideshow::ResetPlayback( int startIndex )
 {
-	if( transitioning )
-	{
-		// Finish the running transition instantly so the incoming image becomes "current".
-		current.Swap( next );
-		transitioning      = false;
-		transitionProgress = 0.0f;
-	}
+	FinishTransitionNow();
 	next.Clear();
 	loadingIndex  = -1;
 	failedInARow  = 0;
+	direction     = 1;
 	wantedIndex   = WrapIndex( startIndex );
-	// Force the next ready image on air immediately.
-	slideStart = Clock::now() - std::chrono::hours( 1 );
+	// Put the new first image on air as soon as it is ready.
+	advanceNow = true;
+	StartSlideTimer( Clock::now() );
 	// The on-screen image no longer belongs to the (new) list; with no images, go to background.
 	if( files.empty() )
 		current.Clear();
@@ -310,7 +319,7 @@ void Slideshow::ReceiveDecodedImage()
 		std::string message = "Slideshow: ignorando " + FileNameOf( decoded->path ) + " (" + decoded->error + ")";
 		FFGLLog::LogToHost( message.c_str() );
 		++failedInARow;
-		wantedIndex = WrapIndex( index + 1 );
+		wantedIndex = WrapIndex( index + direction );
 	}
 }
 
@@ -321,7 +330,14 @@ void Slideshow::RequestNextImage()
 	if( failedInARow >= int( files.size() ) )
 		return;// every file failed: wait for the folder to change
 	if( current.Index() == wantedIndex )
-		return;// single-image folder: it is already on screen
+	{
+		// What we want is already on screen: a single-image folder, or "Anterior" skipped
+		// backwards over broken files. Start this image's time again and look ahead.
+		if( advanceNow )
+			RestartCurrentSlide();
+		if( current.Index() == wantedIndex )
+			return;
+	}
 
 	loadingIndex = wantedIndex;
 	loader.Request( files[ loadingIndex ] );
@@ -334,13 +350,14 @@ void Slideshow::UpdateTimeline( TimePoint now )
 	if( !transitioning )
 	{
 		bool onScreenIsEmpty = current.IsEmpty();
-		bool slideIsOver     = Seconds( now - slideStart ).count() >= slideSeconds;
-		if( next.IsReady() && ( onScreenIsEmpty || slideIsOver ) )
+		bool slideIsOver     = SlideElapsed( now ) >= slideSeconds;// frozen while paused
+		if( next.IsReady() && ( onScreenIsEmpty || slideIsOver || advanceNow ) )
 		{
 			transitioning      = true;
 			transitionStart    = now;
-			slideStart         = now;
 			transitionProgress = 0.0f;
+			advanceNow         = false;
+			StartSlideTimer( now );
 		}
 	}
 
@@ -354,12 +371,123 @@ void Slideshow::UpdateTimeline( TimePoint now )
 			transitionProgress = progress;
 			return;
 		}
-		current.Swap( next );
-		next.Clear();
-		transitioning      = false;
-		transitionProgress = 0.0f;
-		wantedIndex        = WrapIndex( current.Index() + 1 );
+		FinishTransitionNow();
 	}
+}
+
+// Ends a running transition at once: the incoming image becomes the one on screen.
+void Slideshow::FinishTransitionNow()
+{
+	if( !transitioning )
+		return;
+	current.Swap( next );
+	next.Clear();
+	transitioning      = false;
+	transitionProgress = 0.0f;
+	direction          = 1;
+	wantedIndex        = WrapIndex( current.Index() + 1 );
+}
+
+// Makes `index` the next image to load, dropping a loaded/loading image that is not it.
+void Slideshow::Aim( int index )
+{
+	wantedIndex = index;
+	if( next.Index() != index )
+		next.Clear();
+	if( loadingIndex != index )
+		loadingIndex = -1;// a late result for another file is discarded by ReceiveDecodedImage
+}
+
+// The image on screen starts its full time again, then the slideshow goes on forward.
+void Slideshow::RestartCurrentSlide()
+{
+	advanceNow = false;
+	direction  = 1;
+	StartSlideTimer( Clock::now() );
+	Aim( WrapIndex( current.Index() + 1 ) );
+}
+
+// Shows image `index` as soon as it is ready (it crossfades in like any other change).
+// `dir` is where to look if that file turns out to be unreadable.
+void Slideshow::GoTo( int index, int dir )
+{
+	FinishTransitionNow();// a press during a crossfade completes it first
+	if( files.empty() )
+		return;
+	index        = WrapIndex( index );
+	failedInARow = 0;
+	if( index == current.Index() )
+	{
+		RestartCurrentSlide();
+		return;
+	}
+	direction  = dir;
+	advanceNow = true;
+	Aim( index );
+}
+
+// Anterior (-1) / Proxima (+1). Repeated presses add up even before the image has loaded.
+void Slideshow::StepBy( int delta )
+{
+	FinishTransitionNow();
+	bool pending = advanceNow || current.Index() < 0;
+	int base     = pending ? wantedIndex : current.Index();
+	GoTo( base + delta, delta > 0 ? 1 : -1 );
+}
+
+void Slideshow::StartSlideTimer( TimePoint now )
+{
+	slideStart = now;
+	if( paused )
+		pausedAt = now;// a new image while paused keeps its whole time for later
+}
+
+float Slideshow::SlideElapsed( TimePoint now ) const
+{
+	return std::chrono::duration< float >( ( paused ? pausedAt : now ) - slideStart ).count();
+}
+
+void Slideshow::SetPaused( bool pause )
+{
+	if( pause == paused )
+		return;
+	TimePoint now = Clock::now();
+	if( pause )
+		pausedAt = now;
+	else
+		slideStart += now - pausedAt;// resume where it stopped
+	paused = pause;
+	SetParamDisplayName( PI_PAUSE, paused ? "Continuar (pausado)" : "Pausar", true );
+}
+
+// Text of "Proxima em": seconds left on this image and its position, e.g. "7 s (3/8)".
+const std::string& Slideshow::UpdateCountdownText( TimePoint now )
+{
+	int total = int( files.size() );
+	int shown = transitioning ? next.Index() : current.Index();
+	std::string position;
+	if( shown >= 0 )
+		position = " (" + std::to_string( shown + 1 ) + "/" + std::to_string( total ) + ")";
+
+	if( folderPath.empty() )
+		countdownText = "-";
+	else if( files.empty() )
+		countdownText = "sem imagens";
+	else if( total == 1 && shown == 0 )
+		countdownText = "imagem unica" + position;
+	else if( shown < 0 )
+		countdownText = "carregando";
+	else
+	{
+		float remaining = slideSeconds - SlideElapsed( now );
+		if( advanceNow || remaining <= 0.0f )
+			countdownText = "carregando" + position;// waiting for the next file to be ready
+		else
+			countdownText = std::to_string( int( std::ceil( remaining ) ) ) + " s" + position;
+		if( paused )
+			countdownText = "pausado - " + countdownText;
+	}
+	return countdownText;
 }
 
 struct Scale
@@ -439,6 +567,13 @@ FFResult Slideshow::ProcessOpenGL( ProcessOpenGLStruct* )
 	UpdateTimeline( Clock::now() );
 	RequestNextImage();// the slot may have been freed by a finished transition
 
+	// Tell Resolume when the countdown text changes (about once per second).
+	if( UpdateCountdownText( Clock::now() ) != countdownSent )
+	{
+		countdownSent = countdownText;
+		RaiseParamEvent( PI_COUNTDOWN, FF_EVENT_FLAG_VALUE );
+	}
+
 	Draw();
 	return FF_SUCCESS;
 }
@@ -448,21 +583,29 @@ FFResult Slideshow::SetFloatParameter( unsigned int index, float value )
 	switch( index )
 	{
 	case PI_CHOOSE_FOLDER:
-	{
-		bool pressed = value > 0.5f;
-		if( pressed && !chooseHeld )
+		if( ButtonPressed( value, chooseHeld ) )
 			folderPicker.Open( folderPath );// non-blocking; result picked up by PollFolderPicker
-		chooseHeld = pressed;
 		return FF_SUCCESS;
-	}
 	case PI_REFRESH:
-	{
-		bool pressed = value > 0.5f;
-		if( pressed && !refreshHeld )
+		if( ButtonPressed( value, refreshHeld ) )
 			folderDirty = true;// re-read the images of the folder
-		refreshHeld = pressed;
 		return FF_SUCCESS;
-	}
+	case PI_PREVIOUS:
+		if( ButtonPressed( value, previousHeld ) )
+			StepBy( -1 );
+		return FF_SUCCESS;
+	case PI_NEXT:
+		if( ButtonPressed( value, nextHeld ) )
+			StepBy( +1 );
+		return FF_SUCCESS;
+	case PI_PAUSE:
+		if( ButtonPressed( value, pauseHeld ) )
+			SetPaused( !paused );
+		return FF_SUCCESS;
+	case PI_RESTART:
+		if( ButtonPressed( value, restartHeld ) )
+			GoTo( 0, 1 );
+		return FF_SUCCESS;
 	case PI_SLIDE_SECONDS:
 		slideSeconds = std::max( 1.0f, value );
 		return FF_SUCCESS;
@@ -500,6 +643,14 @@ float Slideshow::GetFloatParameter( unsigned int index )
 		return chooseHeld ? 1.0f : 0.0f;
 	case PI_REFRESH:
 		return refreshHeld ? 1.0f : 0.0f;
+	case PI_PREVIOUS:
+		return previousHeld ? 1.0f : 0.0f;
+	case PI_NEXT:
+		return nextHeld ? 1.0f : 0.0f;
+	case PI_PAUSE:
+		return pauseHeld ? 1.0f : 0.0f;
+	case PI_RESTART:
+		return restartHeld ? 1.0f : 0.0f;
 	case PI_SLIDE_SECONDS:
 		return slideSeconds;
 	case PI_BACKGROUND:
@@ -515,20 +666,43 @@ float Slideshow::GetFloatParameter( unsigned int index )
 	}
 }
 
+// Buttons send 1 when pressed and 0 when released: act once per press.
+bool Slideshow::ButtonPressed( float value, bool& held )
+{
+	bool pressed = value > 0.5f;
+	bool edge    = pressed && !held;
+	held         = pressed;
+	return edge;
+}
+
 FFResult Slideshow::SetTextParameter( unsigned int index, const char* value )
 {
-	if( index != PI_FOLDER )
+	switch( index )
+	{
+	case PI_FOLDER:
+		SetFolder( value ? value : "" );
+		return FF_SUCCESS;
+	case PI_COUNTDOWN:
+		// Read-only: ignore edits (and the value saved in the composition) and show the real one.
+		RaiseParamEvent( PI_COUNTDOWN, FF_EVENT_FLAG_VALUE );
+		return FF_SUCCESS;
+	default:
 		return FF_FAIL;
-	SetFolder( value ? value : "" );
-	return FF_SUCCESS;
+	}
 }
 
 char* Slideshow::GetTextParameter( unsigned int index )
 {
-	if( index != PI_FOLDER )
+	switch( index )
+	{
+	case PI_FOLDER:
+		PollFolderPicker();
+		return const_cast< char* >( folderPath.c_str() );
+	case PI_COUNTDOWN:
+		return const_cast< char* >( UpdateCountdownText( Clock::now() ).c_str() );
+	default:
 		return nullptr;
-	PollFolderPicker();
-	return const_cast< char* >( folderPath.c_str() );
+	}
 }
 
 char* Slideshow::GetParameterDisplay( unsigned int index )

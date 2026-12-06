@@ -41,11 +41,27 @@ private:
 	void Draw();
 	int WrapIndex( int index ) const;
 
+	// Manual controls (Anterior, Proxima, Pausar, Reiniciar)
+	bool ButtonPressed( float value, bool& held );
+	void FinishTransitionNow();
+	void Aim( int index );
+	void RestartCurrentSlide();
+	void GoTo( int index, int dir );
+	void StepBy( int delta );
+	void SetPaused( bool pause );
+	void StartSlideTimer( TimePoint now );
+	float SlideElapsed( TimePoint now ) const;
+	const std::string& UpdateCountdownText( TimePoint now );
+
 	// Folder: typed/pasted in "Pasta" or chosen with the system dialog ("Escolher pasta").
 	std::string folderPath;// folder being played ("" = none)
 	FolderPicker folderPicker;
 	bool chooseHeld  = false;
 	bool refreshHeld = false;
+	bool nextHeld     = false;
+	bool previousHeld = false;
+	bool pauseHeld    = false;
+	bool restartHeld  = false;
 
 	// Timing parameters
 	float slideSeconds      = 12.0f;
@@ -65,6 +81,16 @@ private:
 	int loadingIndex     = -1;// index being decoded, -1 = none
 	int wantedIndex      = 0; // next index to show
 	int failedInARow     = 0; // consecutive unreadable files, to stop retrying a broken folder
+	int direction        = 1; // +1 forward, -1 after "Anterior" (to skip broken files backwards)
+	bool advanceNow      = false;// show `wantedIndex` as soon as it is ready, without waiting the timer
+
+	// Pause: the slide timer is frozen at `pausedAt` (transitions already running still finish).
+	bool paused = false;
+	TimePoint pausedAt;
+
+	// Countdown shown in the "Proxima em" text parameter.
+	std::string countdownText = "-";
+	std::string countdownSent;// last value announced to Resolume
 
 	// Two slots: what is on screen and what comes next.
 	GpuImage current;
