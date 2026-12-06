@@ -5,6 +5,20 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.6.0] - 2026-12-06
+
+Controles manuais e contagem regressiva.
+
+### Adicionado
+- Botões **Anterior** e **Proxima**: trocam a imagem na hora (com a transição normal) e o tempo
+  recomeça. Vários toques seguidos somam; imagens com defeito são puladas.
+- Botão **Pausar**: segura a imagem atual; apertar de novo continua de onde parou. Enquanto
+  pausado, o botão se chama "Continuar (pausado)". A pausa não fica salva na composição.
+- Botão **Reiniciar**: volta à primeira imagem.
+- Campo **Proxima em**: quanto falta para a próxima imagem e a posição na pasta, por exemplo
+  `7 s (3/8)` ou `pausado - 7 s (3/8)`.
+- Todos os botões podem ser mapeados em teclado/MIDI/OSC pelo próprio Resolume.
+
 ## [0.5.0] - 2026-12-06
 
 Pasta escolhida livremente.

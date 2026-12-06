@@ -12,7 +12,7 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 | v0.4.0 | Fundo desfocado para imagens que não ocupam o canvas | ✅ |
 | v0.4.1 | Correção: dica no menu Pasta com a biblioteca vazia | ✅ |
 | v0.5.0 | Pasta escolhida livremente (janela de pastas do sistema), sem diretório padrão | ✅ |
-| v0.6.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) | ⬜ |
+| v0.6.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) e contagem regressiva | ✅ 🧪 Resolume |
 | v0.7.0 | Enquadramento (Fit, Fill, Stretch, Original) | ⬜ |
 | v0.8.0 | Tipos de transição | ⬜ |
 | v0.9.0 | Gestão da pasta (recarga automática, ordem aleatória, loop) | ⬜ |
@@ -75,21 +75,24 @@ próprio sistema.
 - [x] Testado no Resolume Arena 7.28.1 (Mac): janela de pastas, caminho no campo e contagem de imagens
 - [ ] 🧪 Testar a janela de pastas no Windows da igreja
 
+### v0.6.0: Controles manuais e contagem regressiva
+- [x] Botões **Proxima** e **Anterior** (reiniciam o timer; toques seguidos somam)
+- [x] **Pausar**: segura a imagem atual (botão que alterna; não fica salvo pausado)
+- [x] **Reiniciar**: volta à primeira imagem
+- [x] **Proxima em**: contagem regressiva no painel, com a posição: `7 s (3/8)`
+- [x] Tudo mapeável em teclado/MIDI/OSC pelo próprio Resolume
+- [x] Testado no `render_test` (botões roteirizados, 6144×1536)
+- [ ] 🧪 Testar no Resolume: botões, nome "Continuar (pausado)" e o campo Proxima em atualizando
+
 ---
 
 ## 🔨 Em andamento
 
-Nada no momento. Próximo: v0.6.0.
+Nada no momento. Próximo: v0.7.0.
 
 ---
 
 ## ⬜ A fazer
-
-### v0.6.0: Controles manuais
-- [ ] Botões **Próxima** e **Anterior** (reiniciam o timer)
-- [ ] **Pausar**: segura a imagem atual
-- [ ] **Reiniciar**: volta à primeira imagem
-- [ ] Tudo mapeável em teclado/MIDI/OSC pelo próprio Resolume
 
 ### v0.7.0: Enquadramento
 - [ ] Parâmetro **Ajuste**: `Fit` (inteira, com fundo), `Fill` (preenche e corta), `Stretch`, `Original (1:1)`
