@@ -35,8 +35,8 @@ Cada recurso é um release (`vX.Y.Z`), com binários para Windows e macOS anexad
 
 | Versão | Recurso | Status |
 |---|---|---|
-| v0.1.0 | **Prova de conceito**: plugin aparece em Sources e exibe uma imagem escolhida | ⏳ |
-| v0.2.0 | **Slideshow básico**: todas as imagens da pasta (ordem por nome), duração configurável, crossfade, carregamento em segundo plano com no máximo ~3 texturas na GPU | ⬜ |
+| v0.1.0 | **Prova de conceito**: plugin aparece em Sources e exibe uma imagem escolhida | ✅ |
+| v0.2.0 | **Slideshow básico**: todas as imagens da pasta (ordem por nome), duração configurável, crossfade, carregamento em segundo plano com no máximo ~3 texturas na GPU | ⏳ |
 | v0.3.0 | **Controles manuais**: Próxima, Anterior, Pausar, Reiniciar (mapeáveis a MIDI/teclado/OSC) | ⬜ |
 | v0.4.0 | **Enquadramento**: Fit, Fill, Stretch, Original (1:1) e cor de fundo | ⬜ |
 | v0.5.0 | **Tipos de transição**: crossfade, corte, fade pelo preto, push horizontal, wipe | ⬜ |
