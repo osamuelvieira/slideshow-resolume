@@ -88,7 +88,7 @@ próprio sistema.
 - [x] Parâmetro **Ajuste**: `Inteira (Fit)`, `Preencher (Fill)`, `Esticar (Stretch)`, `Original (1:1)`
 - [x] Original sem borrar: alinhado ao pixel mesmo com saída de tamanho ímpar
 - [x] Testado no `render_test` (os 4 modos; 6144×1536 com fundo desfocado)
-- [ ] 🧪 Testar no Resolume (Mac)
+- [x] Testado no Resolume (Mac): menu Ajuste e os quatro modos
 
 ---
 
