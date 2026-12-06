@@ -77,9 +77,9 @@ static bool HasSupportedExtension( const std::string& fileName )
 	return std::find( supported.begin(), supported.end(), ext ) != supported.end();
 }
 
-std::vector< std::string > ScanImageFolder( const std::string& anyFileInFolder )
+std::vector< ImageFile > ScanImageFolder( const std::string& anyFileInFolder )
 {
-	std::vector< std::string > files;
+	std::vector< ImageFile > files;
 	if( anyFileInFolder.empty() )
 		return files;
 
@@ -95,11 +95,18 @@ std::vector< std::string > ScanImageFolder( const std::string& anyFileInFolder )
 		std::string name = it->path().filename().u8string();
 		if( name.empty() || name[ 0 ] == '.' || !HasSupportedExtension( name ) )
 			continue;
-		files.push_back( it->path().u8string() );
+		ImageFile file;
+		file.path = it->path().u8string();
+		file.size = it->file_size( fileEc );
+		if( fileEc )
+			file.size = 0;
+		auto modified = it->last_write_time( fileEc );
+		file.modified = fileEc ? 0 : int64_t( modified.time_since_epoch().count() );
+		files.push_back( std::move( file ) );
 	}
 
-	std::sort( files.begin(), files.end(), []( const std::string& a, const std::string& b ) {
-		return NaturalLess( FileNameOf( a ), FileNameOf( b ) );
+	std::sort( files.begin(), files.end(), []( const ImageFile& a, const ImageFile& b ) {
+		return NaturalLess( FileNameOf( a.path ), FileNameOf( b.path ) );
 	} );
 	return files;
 }

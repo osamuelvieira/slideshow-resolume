@@ -27,11 +27,14 @@ public:
 	bool IsReady() const { return hasContent && pending == nullptr; }
 	// Keeps the image visible but no longer tied to a position in the folder list.
 	void ForgetIndex() { index = -1; }
+	// New position of the same file after the playlist changed (-1 = no longer in it).
+	void SetIndex( int newIndex ) { index = newIndex; }
 	GLuint Texture() const { return texture; }
 	GLuint Thumbnail() const { return thumbnail; }// small copy for the blurred background
 	int Width() const { return width; }
 	int Height() const { return height; }
-	int Index() const { return index; }// position in the folder list, -1 if none
+	int Index() const { return index; }// position in the playlist, -1 if none
+	const std::string& Path() const { return path; }// file shown ("" if empty)
 
 	void Swap( GpuImage& other );
 
@@ -41,6 +44,7 @@ private:
 	int width      = 0;
 	int height     = 0;
 	int index      = -1;
+	std::string path;
 	bool hasContent = false;
 	std::unique_ptr< DecodedImage > pending;// pixels still to upload
 	int rowsUploaded = 0;

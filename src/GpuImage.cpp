@@ -15,6 +15,7 @@ void GpuImage::Begin( std::unique_ptr< DecodedImage > image, int newIndex )
 	width         = image->width;
 	height        = image->height;
 	index         = newIndex;
+	path          = image->path;
 	hasContent    = true;
 	pending       = std::move( image );
 	rowsUploaded  = 0;
@@ -69,6 +70,7 @@ bool GpuImage::Step( size_t maxBytes )
 void GpuImage::Clear()
 {
 	index        = -1;
+	path.clear();
 	hasContent   = false;
 	rowsUploaded = 0;
 	pending.reset();
@@ -85,6 +87,7 @@ void GpuImage::Release()
 	width        = 0;
 	height       = 0;
 	index        = -1;
+	path.clear();
 	hasContent   = false;
 	rowsUploaded = 0;
 	pending.reset();
@@ -97,6 +100,7 @@ void GpuImage::Swap( GpuImage& other )
 	std::swap( width, other.width );
 	std::swap( height, other.height );
 	std::swap( index, other.index );
+	std::swap( path, other.path );
 	std::swap( hasContent, other.hasContent );
 	std::swap( pending, other.pending );
 	std::swap( rowsUploaded, other.rowsUploaded );

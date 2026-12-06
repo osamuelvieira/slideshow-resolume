@@ -1,11 +1,14 @@
 #pragma once
 #include <FFGLSDK.h>
 #include <chrono>
+#include <random>
 #include <string>
 #include <vector>
 #include "GpuImage.h"
 #include "ImageLoader.h"
 #include "FolderPicker.h"
+#include "FolderScanner.h"
+#include "FolderWatcher.h"
 
 // FFGL source plugin: plays all images of a folder in sequence inside a single Resolume clip,
 // with its own timer, so it keeps running no matter which deck is open.
@@ -35,6 +38,13 @@ private:
 	void SetFolder( std::string path );
 	void UpdateFolderDisplayName();
 	void ResetPlayback( int startIndex );
+	void ApplyFolderChange( std::vector< ImageFile > scanned );
+	void ChangeOrder();
+	void ReplacePlaylist( std::vector< ImageFile > playlist );
+	void ReAim();
+	int Following( int index );
+	int Preceding( int index ) const;
+	std::string PathAt( int index ) const;
 	void ReceiveDecodedImage();
 	void RequestNextImage();
 	void UpdateTimeline( TimePoint now );
@@ -48,6 +58,7 @@ private:
 	void RestartCurrentSlide();
 	void GoTo( int index, int dir );
 	void StepBy( int delta );
+	void StartOver();
 	void SetPaused( bool pause );
 	void StartSlideTimer( TimePoint now );
 	float SlideElapsed( TimePoint now ) const;
@@ -78,14 +89,26 @@ private:
 	// Look of the change between images ("Tipo transicao")
 	int transitionType = 0;// TransitionType
 
-	// Folder contents (UTF-8 paths, natural order)
-	std::vector< std::string > files;
-	bool folderDirty = false;
+	// Play order ("Ordem") and what happens after the last image ("Loop").
+	int playOrder = 0;// PlayOrder
+	bool loop     = true;
+	bool lastOfRound = false;// the image on screen ended a random round that was already reshuffled
+	bool orderDirty  = false;// "Ordem"/"Loop" changed: applied on the GL thread
+	bool loopDirty   = false;
+	std::mt19937 rng{ std::random_device{}() };
+
+	// Folder contents. `folderFiles` is the folder in natural order; `files` is the playlist
+	// (the same, or shuffled). Image indexes everywhere refer to `files`.
+	std::vector< ImageFile > folderFiles;
+	std::vector< ImageFile > files;
+	bool folderDirty      = false;// another folder: start over
+	bool refreshRequested = false;// "Atualizar": re-read the folder without cutting what is on air
+	FolderWatcher watcher;        // automatic re-read when the folder changes
 
 	// Loading pipeline: decode on a worker thread, then upload into `next` a little per frame.
 	ImageLoader loader;
 	int loadingIndex     = -1;// index being decoded, -1 = none
-	int wantedIndex      = 0; // next index to show
+	int wantedIndex      = 0; // next index to show, -1 = none (end of the show with Loop off)
 	int failedInARow     = 0; // consecutive unreadable files, to stop retrying a broken folder
 	int direction        = 1; // +1 forward, -1 after "Anterior" (to skip broken files backwards)
 	bool advanceNow      = false;// show `wantedIndex` as soon as it is ready, without waiting the timer

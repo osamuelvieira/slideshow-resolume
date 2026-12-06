@@ -1,5 +1,6 @@
 #include "Slideshow.h"
 #include "FolderScanner.h"
+#include "Playlist.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -28,6 +29,14 @@ enum ParamIndex : FFUInt32
 	PI_COUNTDOWN,          // text, read-only: time left until the next image
 	PI_FIT,                // option: how the image is framed in the output (FitMode)
 	PI_TRANSITION_TYPE,    // option: how one image changes into the next (TransitionType)
+	PI_ORDER,              // option: play order (PlayOrder)
+	PI_LOOP,               // boolean: start over after the last image (off = stop on it)
+};
+
+enum PlayOrder
+{
+	ORDER_NAME   = 0,// natural order of the file names
+	ORDER_RANDOM = 1,// shuffled, reshuffled every round
 };
 
 enum TransitionType
@@ -253,6 +262,11 @@ Slideshow::Slideshow()
 	SetParamElementInfo( PI_TRANSITION_TYPE, 3, "Empurrar (Push)", float( TR_PUSH ) );
 	SetParamElementInfo( PI_TRANSITION_TYPE, 4, "Cortina (Wipe)", float( TR_WIPE ) );
 
+	SetOptionParamInfo( PI_ORDER, "Ordem", 2, float( ORDER_NAME ) );
+	SetParamElementInfo( PI_ORDER, 0, "Nome do arquivo", float( ORDER_NAME ) );
+	SetParamElementInfo( PI_ORDER, 1, "Aleatoria", float( ORDER_RANDOM ) );
+	SetParamInfo( PI_LOOP, "Loop", FF_TYPE_BOOLEAN, loop );
+
 	FFGLLog::LogToHost( "Slideshow " SLIDESHOW_VERSION_STRING " criado" );
 }
 
@@ -361,6 +375,8 @@ int Slideshow::WrapIndex( int index ) const
 void Slideshow::ResetPlayback( int startIndex )
 {
 	FinishTransitionNow();
+	files       = playOrder == ORDER_RANDOM ? NewRound( folderFiles, "", rng ) : folderFiles;
+	lastOfRound = false;
 	next.Clear();
 	loadingIndex  = -1;
 	failedInARow  = 0;
@@ -376,6 +392,159 @@ void Slideshow::ResetPlayback( int startIndex )
 		current.ForgetIndex();
 }
 
+std::string Slideshow::PathAt( int index ) const
+{
+	return index >= 0 && index < int( files.size() ) ? files[ size_t( index ) ].path : std::string();
+}
+
+// The image after `index`: -1 at the end of the show with Loop off. In random order, going past
+// the last image starts a new round with a fresh shuffle (never opening with the same image).
+int Slideshow::Following( int index )
+{
+	int count = int( files.size() );
+	if( count == 0 )
+		return -1;
+	if( index < 0 )
+		return 0;
+	if( index + 1 < count )
+		return index + 1;
+	if( !loop )
+		return -1;
+	if( playOrder != ORDER_RANDOM || count == 1 )
+		return 0;
+
+	// The image on air (not necessarily `index`: the last file may have been unreadable) ends
+	// this round. It does not open the next one, and it keeps showing "n/n".
+	GpuImage& onAir = transitioning ? next : current;
+	files           = NewRound( folderFiles, onAir.Path(), rng );
+	onAir.ForgetIndex();
+	lastOfRound = !onAir.IsEmpty();
+	if( transitioning )
+		current.SetIndex( FindFile( files, current.Path() ) );
+	else
+		next.Clear();
+	loadingIndex = -1;
+	return 0;
+}
+
+// The image before `index`: -1 before the first one with Loop off.
+int Slideshow::Preceding( int index ) const
+{
+	int count = int( files.size() );
+	if( count == 0 )
+		return -1;
+	if( index > 0 )
+		return std::min( index, count ) - 1;
+	return loop ? count - 1 : -1;
+}
+
+// The folder changed (automatic re-read or "Atualizar"): update the playlist without touching
+// the image on air. Removed files go away, new ones join, replaced ones are read again.
+void Slideshow::ApplyFolderChange( std::vector< ImageFile > scanned )
+{
+	failedInARow = 0;// new or replaced files may be fine: try again
+	if( scanned == folderFiles )
+		return;
+	folderFiles = std::move( scanned );
+	std::string message = "Slideshow: a pasta mudou, " + std::to_string( folderFiles.size() ) + " imagem(ns)";
+	FFGLLog::LogToHost( message.c_str() );
+
+	const std::string& onAir = transitioning ? next.Path() : current.Path();
+	ReplacePlaylist( playOrder == ORDER_RANDOM ? MergeShuffled( files, folderFiles, onAir, rng ) : folderFiles );
+	UpdateFolderDisplayName();
+}
+
+// "Ordem" changed: name order, or a shuffle that goes on from the image on air.
+void Slideshow::ChangeOrder()
+{
+	lastOfRound              = false;
+	const std::string& onAir = transitioning ? next.Path() : current.Path();
+	ReplacePlaylist( playOrder == ORDER_RANDOM ? ShuffledAfter( folderFiles, onAir, rng ) : folderFiles );
+}
+
+// Installs a new playlist, finding the images on screen, loading and wanted again by file name.
+void Slideshow::ReplacePlaylist( std::vector< ImageFile > playlist )
+{
+	std::vector< ImageFile > old = std::move( files );
+	files                        = std::move( playlist );
+	auto oldEntry = [ &old ]( int index ) -> const ImageFile* {
+		return index >= 0 && index < int( old.size() ) ? &old[ size_t( index ) ] : nullptr;
+	};
+	// Position in the new list of an old entry; with `sameContent`, -1 if the file was replaced.
+	auto relocate = [ & ]( int oldIndex, bool sameContent ) -> int {
+		const ImageFile* entry = oldEntry( oldIndex );
+		if( !entry )
+			return -1;
+		int at = FindFile( files, entry->path );
+		return ( at >= 0 && sameContent && files[ size_t( at ) ] != *entry ) ? -1 : at;
+	};
+
+	// What is on screen stays on screen, even if its file was removed.
+	int oldCurrent = current.Index();
+	int newCurrent = lastOfRound ? -1 : FindFile( files, current.Path() );
+	if( !lastOfRound )
+		current.SetIndex( newCurrent );
+	if( transitioning )
+	{
+		next.SetIndex( FindFile( files, next.Path() ) );
+		return;// what comes after is decided when the transition ends
+	}
+
+	int newWanted = relocate( wantedIndex, false );
+	loadingIndex  = relocate( loadingIndex, true );// a replaced file is decoded again
+	int newNext   = relocate( next.Index(), true );
+	if( newNext < 0 )
+		next.Clear();
+	else
+		next.SetIndex( newNext );
+
+	if( files.empty() )
+	{
+		// Nothing left to play: the image on air stays until images come back.
+		next.Clear();
+		loadingIndex = -1;
+		wantedIndex  = -1;
+		return;
+	}
+
+	int target = -1;
+	if( ( advanceNow || newCurrent < 0 ) && newWanted >= 0 )
+		target = newWanted;// a pressed button, or the image that was coming after a removed one
+	else if( newCurrent >= 0 )
+		target = Following( newCurrent );
+	else
+	{
+		// Continue with the first file that survived, after where we were.
+		int count = int( old.size() );
+		int from  = wantedIndex >= 0 ? wantedIndex : oldCurrent + 1;
+		for( int k = 0; k < count && target < 0; ++k )
+		{
+			int i = from + k;
+			if( i >= count )
+			{
+				if( !loop )
+					break;
+				i %= count;
+			}
+			target = FindFile( files, old[ size_t( i ) ].path );
+		}
+		if( target < 0 )
+			target = 0;// only new files: start with them
+	}
+	Aim( target );
+}
+
+// Loop changed: decide again what comes after the image on air.
+void Slideshow::ReAim()
+{
+	if( transitioning || advanceNow )
+		return;
+	if( lastOfRound && !loop )
+		Aim( -1 );// the reshuffled next round will not happen
+	else if( current.Index() >= 0 )
+		Aim( Following( current.Index() ) );
+}
+
 void Slideshow::ReceiveDecodedImage()
 {
 	std::unique_ptr< DecodedImage > decoded = loader.TakeResult();
@@ -383,7 +552,7 @@ void Slideshow::ReceiveDecodedImage()
 		return;
 
 	// Discard results that no longer match what we asked for (folder changed, GL re-init...).
-	if( loadingIndex < 0 || loadingIndex >= int( files.size() ) || decoded->path != files[ loadingIndex ] )
+	if( loadingIndex < 0 || loadingIndex >= int( files.size() ) || decoded->path != files[ size_t( loadingIndex ) ].path )
 		return;
 
 	int index    = loadingIndex;
@@ -399,7 +568,7 @@ void Slideshow::ReceiveDecodedImage()
 		std::string message = "Slideshow: ignorando " + FileNameOf( decoded->path ) + " (" + decoded->error + ")";
 		FFGLLog::LogToHost( message.c_str() );
 		++failedInARow;
-		wantedIndex = WrapIndex( index + direction );
+		wantedIndex = direction > 0 ? Following( index ) : Preceding( index );
 	}
 }
 
@@ -407,6 +576,14 @@ void Slideshow::RequestNextImage()
 {
 	if( files.empty() || loadingIndex >= 0 || !next.IsEmpty() )
 		return;
+	if( wantedIndex < 0 )
+	{
+		if( !loop )
+			return;// end of the show: stay on the last image
+		Aim( Following( current.Index() ) );// Loop was switched back on
+		if( wantedIndex < 0 )
+			return;
+	}
 	if( failedInARow >= int( files.size() ) )
 		return;// every file failed: wait for the folder to change
 	if( current.Index() == wantedIndex )
@@ -415,12 +592,22 @@ void Slideshow::RequestNextImage()
 		// backwards over broken files. Start this image's time again and look ahead.
 		if( advanceNow )
 			RestartCurrentSlide();
-		if( current.Index() == wantedIndex )
+		else if( files.size() > 1 )
+			Aim( Following( current.Index() ) );// never wait for the image already on air
+		if( wantedIndex < 0 || current.Index() == wantedIndex )
 			return;
+	}
+	else if( playOrder == ORDER_RANDOM && current.Index() < 0 && PathAt( wantedIndex ) == current.Path() &&
+	         wantedIndex + 1 < int( files.size() ) )
+	{
+		// A new random round would show the image on air again right away (the file before it
+		// was unreadable): move it to a later place in the round.
+		int later = std::uniform_int_distribution< int >( wantedIndex + 1, int( files.size() ) - 1 )( rng );
+		std::swap( files[ size_t( wantedIndex ) ], files[ size_t( later ) ] );
 	}
 
 	loadingIndex = wantedIndex;
-	loader.Request( files[ loadingIndex ] );
+	loader.Request( files[ size_t( loadingIndex ) ].path );
 }
 
 void Slideshow::UpdateTimeline( TimePoint now )
@@ -466,7 +653,8 @@ void Slideshow::FinishTransitionNow()
 	transitioning      = false;
 	transitionProgress = 0.0f;
 	direction          = 1;
-	wantedIndex        = WrapIndex( current.Index() + 1 );
+	lastOfRound        = false;
+	wantedIndex        = Following( current.Index() );
 }
 
 // Makes `index` the next image to load, dropping a loaded/loading image that is not it.
@@ -485,7 +673,7 @@ void Slideshow::RestartCurrentSlide()
 	advanceNow = false;
 	direction  = 1;
 	StartSlideTimer( Clock::now() );
-	Aim( WrapIndex( current.Index() + 1 ) );
+	Aim( Following( current.Index() ) );
 }
 
 // Shows image `index` as soon as it is ready (it crossfades in like any other change).
@@ -495,7 +683,8 @@ void Slideshow::GoTo( int index, int dir )
 	FinishTransitionNow();// a press during a crossfade completes it first
 	if( files.empty() )
 		return;
-	index        = WrapIndex( index );
+	// With Loop off, Anterior/Proxima stop at the first/last image.
+	index        = loop ? WrapIndex( index ) : std::max( 0, std::min( index, int( files.size() ) - 1 ) );
 	failedInARow = 0;
 	if( index == current.Index() )
 	{
@@ -511,9 +700,29 @@ void Slideshow::GoTo( int index, int dir )
 void Slideshow::StepBy( int delta )
 {
 	FinishTransitionNow();
-	bool pending = advanceNow || current.Index() < 0;
-	int base     = pending ? wantedIndex : current.Index();
+	int base;
+	if( advanceNow && wantedIndex >= 0 )
+		base = wantedIndex;// a press not shown yet
+	else if( current.Index() >= 0 )
+		base = current.Index();
+	else
+		base = wantedIndex - 1;// the image on air is no longer in the list (e.g. a random round ended)
 	GoTo( base + delta, delta > 0 ? 1 : -1 );
+}
+
+// "Reiniciar": back to the first image. In random order, that is a new round.
+void Slideshow::StartOver()
+{
+	FinishTransitionNow();
+	if( files.size() > 1 && playOrder == ORDER_RANDOM )
+	{
+		files = NewRound( folderFiles, current.Path(), rng );
+		current.ForgetIndex();
+		lastOfRound = false;
+		next.Clear();
+		loadingIndex = -1;
+	}
+	GoTo( 0, 1 );
 }
 
 void Slideshow::StartSlideTimer( TimePoint now )
@@ -546,6 +755,8 @@ const std::string& Slideshow::UpdateCountdownText( TimePoint now )
 {
 	int total = int( files.size() );
 	int shown = transitioning ? next.Index() : current.Index();
+	if( !transitioning && lastOfRound )
+		shown = total - 1;// the next random round is already shuffled
 	std::string position;
 	if( shown >= 0 )
 		position = " (" + std::to_string( shown + 1 ) + "/" + std::to_string( total ) + ")";
@@ -556,12 +767,14 @@ const std::string& Slideshow::UpdateCountdownText( TimePoint now )
 		countdownText = "sem imagens";
 	else if( total == 1 && shown == 0 )
 		countdownText = "imagem unica" + position;
-	else if( shown < 0 )
+	else if( shown < 0 && current.IsEmpty() )
 		countdownText = "carregando";
-	else
+	else// shown < 0: the file on air was removed from the folder, but it still finishes its time
 	{
 		float remaining = slideSeconds - SlideElapsed( now );
-		if( advanceNow || remaining <= 0.0f )
+		if( wantedIndex < 0 && !transitioning )
+			countdownText = "fim" + position;// Loop off: stays on the last image
+		else if( advanceNow || remaining <= 0.0f )
 			countdownText = "carregando" + position;// waiting for the next file to be ready
 		else
 			countdownText = std::to_string( int( std::ceil( remaining ) ) ) + " s" + position;
@@ -674,13 +887,36 @@ FFResult Slideshow::ProcessOpenGL( ProcessOpenGLStruct* )
 	PollFolderPicker();
 	if( folderDirty )
 	{
-		folderDirty = false;
-		files       = ScanImageFolder( folderPath );
-		std::string message = "Slideshow: " + std::to_string( files.size() ) + " imagem(ns) em " +
+		folderDirty      = false;
+		refreshRequested = false;
+		orderDirty       = false;
+		folderFiles      = ScanImageFolder( folderPath );
+		watcher.Watch( folderPath, folderFiles );
+		std::string message = "Slideshow: " + std::to_string( folderFiles.size() ) + " imagem(ns) em " +
 		                      ( folderPath.empty() ? std::string( "(nenhuma pasta)" ) : folderPath );
 		FFGLLog::LogToHost( message.c_str() );
-		UpdateFolderDisplayName();
 		ResetPlayback( 0 );
+		UpdateFolderDisplayName();
+	}
+	else if( refreshRequested )
+	{
+		refreshRequested                 = false;
+		std::vector< ImageFile > scanned = ScanImageFolder( folderPath );
+		watcher.Watch( folderPath, scanned );
+		ApplyFolderChange( std::move( scanned ) );
+	}
+	std::vector< ImageFile > changed;
+	if( watcher.TakeChange( changed ) )
+		ApplyFolderChange( std::move( changed ) );
+	if( orderDirty )
+	{
+		orderDirty = false;
+		ChangeOrder();
+	}
+	if( loopDirty )
+	{
+		loopDirty = false;
+		ReAim();
 	}
 
 	ReceiveDecodedImage();
@@ -710,7 +946,7 @@ FFResult Slideshow::SetFloatParameter( unsigned int index, float value )
 		return FF_SUCCESS;
 	case PI_REFRESH:
 		if( ButtonPressed( value, refreshHeld ) )
-			folderDirty = true;// re-read the images of the folder
+			refreshRequested = true;// re-read the images of the folder, keeping the one on air
 		return FF_SUCCESS;
 	case PI_PREVIOUS:
 		if( ButtonPressed( value, previousHeld ) )
@@ -726,7 +962,7 @@ FFResult Slideshow::SetFloatParameter( unsigned int index, float value )
 		return FF_SUCCESS;
 	case PI_RESTART:
 		if( ButtonPressed( value, restartHeld ) )
-			GoTo( 0, 1 );
+			StartOver();
 		return FF_SUCCESS;
 	case PI_SLIDE_SECONDS:
 		slideSeconds = std::max( 1.0f, value );
@@ -758,6 +994,26 @@ FFResult Slideshow::SetFloatParameter( unsigned int index, float value )
 		{
 			transitionType = type;
 			SetParamVisibility( PI_TRANSITION_SECONDS, transitionType != TR_CUT, true );
+		}
+		return FF_SUCCESS;
+	}
+	case PI_ORDER:
+	{
+		int order = int( value + 0.5f ) == ORDER_RANDOM ? ORDER_RANDOM : ORDER_NAME;
+		if( order != playOrder )
+		{
+			playOrder  = order;
+			orderDirty = true;// applied on the GL thread, with the playlist
+		}
+		return FF_SUCCESS;
+	}
+	case PI_LOOP:
+	{
+		bool on = value > 0.5f;
+		if( on != loop )
+		{
+			loop      = on;
+			loopDirty = true;
 		}
 		return FF_SUCCESS;
 	}
@@ -799,6 +1055,10 @@ float Slideshow::GetFloatParameter( unsigned int index )
 		return float( fitMode );
 	case PI_TRANSITION_TYPE:
 		return float( transitionType );
+	case PI_ORDER:
+		return float( playOrder );
+	case PI_LOOP:
+		return loop ? 1.0f : 0.0f;
 	case PI_BLUR:
 		return blurAmount;
 	case PI_BG_BRIGHTNESS:
