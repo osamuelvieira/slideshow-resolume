@@ -1,9 +1,10 @@
 // Headless FFGL host for macOS: loads the plugin, renders it offscreen and prints the colour
 // at the centre and left edge of the output over time, plus the slowest frame.
 //
-//   render_test <plugin binary> <image folder> [tempo=1] [transicao=0.2] [segundos=4.3] [largura=400] [altura=100] [fundo=0]
+//   render_test <plugin binary> <image folder> [tempo=1] [transicao=0.2] [segundos=4.3] [largura=400] [altura=100] [fundo=0] [ajuste=0]
 //
 // fundo: 0 Preto, 1 Desfocado, 2 Transparente.
+// ajuste: 0 Inteira (Fit), 1 Preencher (Fill), 2 Esticar (Stretch), 3 Original (1:1).
 // If RENDER_TEST_SNAPSHOT=<file.ppm> is set, the last frame is saved there (view/convert with
 // `sips -s format png file.ppm --out file.png` on macOS).
 //
@@ -38,6 +39,7 @@ enum : unsigned
 	PI_PAUSE              = 10,
 	PI_RESTART            = 11,
 	PI_COUNTDOWN          = 12,
+	PI_FIT                = 13,
 };
 
 struct Action
@@ -104,7 +106,7 @@ int main( int argc, char** argv )
 {
 	if( argc < 3 )
 	{
-		std::printf( "uso: %s <plugin> <pasta> [tempo] [transicao] [segundos] [largura] [altura]\n", argv[ 0 ] );
+		std::printf( "uso: %s <plugin> <pasta> [tempo] [transicao] [segundos] [largura] [altura] [fundo] [ajuste]\n", argv[ 0 ] );
 		return 2;
 	}
 	float slide      = argc > 3 ? std::atof( argv[ 3 ] ) : 1.0f;
@@ -113,6 +115,7 @@ int main( int argc, char** argv )
 	const int W      = argc > 6 ? std::atoi( argv[ 6 ] ) : 400;
 	const int H      = argc > 7 ? std::atoi( argv[ 7 ] ) : 100;
 	float background = argc > 8 ? std::atof( argv[ 8 ] ) : 0.0f;
+	float fit        = argc > 9 ? std::atof( argv[ 9 ] ) : 0.0f;
 
 	CGLPixelFormatAttribute attributes[] = { kCGLPFAOpenGLProfile, (CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core,
 		                                     kCGLPFAAccelerated, (CGLPixelFormatAttribute)0 };
@@ -152,6 +155,7 @@ int main( int argc, char** argv )
 	SetFloat( instance, PI_SLIDE_SECONDS, slide );
 	SetFloat( instance, PI_TRANSITION_SECONDS, transition );
 	SetFloat( instance, PI_BACKGROUND, background );
+	SetFloat( instance, PI_FIT, fit );
 	SetText( instance, PI_FOLDER, argv[ 2 ] );
 
 	std::vector< Action > actions = ParseActions( std::getenv( "RENDER_TEST_ACOES" ) );
