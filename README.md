@@ -1,0 +1,32 @@
+# Slideshow para Resolume Arena
+
+Plugin FFGL para **Resolume Arena 7.x** (Windows e macOS) que exibe em sequência as imagens de uma
+pasta, **dentro de um único clipe**, com timer e transições próprios.
+
+Ele foi feito para substituir o Autopilot nos avisos de antes do culto:
+
+- ✅ **Continua rodando** quando o operador troca de aba (deck).
+- ✅ **Nunca dispara outro clipe** por engano.
+- ✅ Para mudar as imagens, basta colocar ou tirar arquivos da pasta.
+
+> 🚧 Em desenvolvimento. Veja o [roadmap](docs/ROADMAP.md) e o [changelog](CHANGELOG.md).
+
+## Instalação
+
+1. Baixe o arquivo do sistema no [último release](https://github.com/osamuelvieira/slideshow-resolume/releases/latest):
+   - **Windows:** `Slideshow-windows-x64.zip`, que contém `Slideshow.dll`
+   - **macOS:** `Slideshow-macos-universal.zip`, que contém `Slideshow.bundle`
+2. Copie o arquivo para `Documentos\Resolume Arena\Extra Effects\`. Crie a pasta se ela não existir.
+3. Reinicie o Resolume Arena.
+4. O plugin aparece em **Sources → Slideshow**.
+
+## Uso rápido
+
+1. Coloque as imagens numa pasta. A ordem segue o nome do arquivo: `01_boas-vindas.png`, `02_agenda.jpg`…
+2. Arraste **Slideshow** para um slot de uma layer dedicada.
+3. No parâmetro **Pasta**, escolha qualquer imagem da pasta.
+4. Dispare o clipe.
+
+## Desenvolvimento
+
+Veja [CLAUDE.md](CLAUDE.md) para instruções de build e as regras do repositório.
