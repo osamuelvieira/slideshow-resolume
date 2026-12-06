@@ -48,11 +48,13 @@ Legenda: ✅ lançado · ⏳ em andamento · ⬜ planejado
 
 ## Parâmetros previstos (versão 1.0)
 
+Os nomes não têm acento de propósito, porque o Resolume usa o nome para salvar a composição.
+
 | Parâmetro | Tipo | Descrição |
 |---|---|---|
-| Pasta | arquivo | Escolher qualquer imagem da pasta carrega a pasta inteira |
-| Duração (s) | slider 1–120 | Tempo de cada imagem (padrão 12) |
-| Transição (s) | slider 0–5 | Duração da transição (0 = corte) |
+| Imagens | arquivo | Escolher qualquer imagem da pasta carrega a pasta inteira |
+| Tempo (s) | slider 1–120 | Tempo de cada imagem (padrão 12) |
+| Transicao (s) | slider 0–5 | Duração da transição (padrão 1; 0 = corte) |
 | Tipo transição | opções | Crossfade, Corte, Fade preto, Push, Wipe |
 | Ajuste | opções | Fit, Fill, Stretch, Original |
 | Cor de fundo | cor | Barras do modo Fit |

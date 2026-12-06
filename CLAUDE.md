@@ -24,10 +24,11 @@ e pode disparar clipes indesejados com "Play Next Clip". Contexto completo em [d
 ## Estrutura
 
 ```
-src/                  código do plugin (Slideshow*.cpp/.h)
+src/                  código do plugin (ver docs/ARQUITETURA.md)
 external/ffgl/        FFGL SDK oficial da Resolume (submódulo git)
 external/stb/         stb_image.h (decodificação de imagens, vendorizado)
 cmake/                arquivos auxiliares de build (Info.plist, .def)
+tests/                testes unitários e host de render headless (macOS)
 docs/                 roadmap, arquitetura, guia do operador
 .github/workflows/    CI (build Win/macOS + release em tags v*)
 ```
@@ -48,6 +49,17 @@ cmake --build build --config Release
 # → build/Release/Slideshow.dll
 ```
 
+Testes (ver [docs/ARQUITETURA.md](docs/ARQUITETURA.md#testes)):
+
+```bash
+ctest --test-dir build                       # unitários
+python3 tests/render/make_images.py /tmp/imgs  # imagens de teste
+./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/imgs/01_vermelho.tga
+```
+
+Antes de cada release: build limpo, `ctest` e `render_test` (incluindo `--grande` para medir o
+pior quadro com 6144×1536). Não há como testar no Windows localmente; o CI garante que compila.
+
 Instalar: copiar o binário para `Documentos/Resolume Arena/Extra Effects/` e reiniciar o Arena.
 No macOS, `cmake --install build` faz isso automaticamente.
 
@@ -61,3 +73,5 @@ No macOS, `cmake --install build` faz isso automaticamente.
 - O contexto GL deve ser devolvido em estado padrão (usar os `Scoped*Binding` do ffglex).
 - Falhas (pasta vazia, imagem corrompida) nunca derrubam o plugin nem geram tela preta inesperada.
 - Textos voltados ao operador (nomes de parâmetros, docs) em português; código em inglês.
+- **Nomes de parâmetros são a chave de salvamento das composições**: nunca renomear/reordenar
+  os já lançados; só ASCII (sem acentos); novos parâmetros sempre no fim do enum `ParamIndex`.
