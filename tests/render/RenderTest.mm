@@ -9,6 +9,9 @@
 //
 // The folder is set in the plugin's "Pasta" parameter.
 //
+// RENDER_TEST_ACOES="1.5:proxima,2:pausar,4:pausar,5:anterior,6:reiniciar" presses those
+// buttons at those times (seconds). Each printed line also shows the "Proxima em" text.
+//
 // Use with images from make_images.py to check timing, transitions, fit and frame cost.
 #include <OpenGL/OpenGL.h>
 #include <OpenGL/gl3.h>
@@ -30,7 +33,47 @@ enum : unsigned
 	PI_SLIDE_SECONDS      = 3,
 	PI_TRANSITION_SECONDS = 4,
 	PI_BACKGROUND         = 5,
+	PI_PREVIOUS           = 8,
+	PI_NEXT               = 9,
+	PI_PAUSE              = 10,
+	PI_RESTART            = 11,
+	PI_COUNTDOWN          = 12,
 };
+
+struct Action
+{
+	double time;
+	unsigned param;
+	std::string name;
+};
+
+static std::vector< Action > ParseActions( const char* text )
+{
+	std::vector< Action > actions;
+	std::string all = text ? text : "";
+	size_t pos      = 0;
+	while( pos < all.size() )
+	{
+		size_t end = all.find( ',', pos );
+		if( end == std::string::npos )
+			end = all.size();
+		std::string item = all.substr( pos, end - pos );
+		pos              = end + 1;
+		size_t colon     = item.find( ':' );
+		if( colon == std::string::npos )
+			continue;
+		std::string name = item.substr( colon + 1 );
+		unsigned param   = name == "anterior" ? PI_PREVIOUS : name == "proxima" ? PI_NEXT : name == "pausar" ? PI_PAUSE
+		                                                    : name == "reiniciar" ? PI_RESTART : 0u;
+		if( param == 0u )
+		{
+			std::printf( "ação desconhecida: %s\n", name.c_str() );
+			continue;
+		}
+		actions.push_back( { std::atof( item.substr( 0, colon ).c_str() ), param, name } );
+	}
+	return actions;
+}
 
 static FF_Main_FuncPtr pluginMain = nullptr;
 
@@ -111,6 +154,9 @@ int main( int argc, char** argv )
 	SetFloat( instance, PI_BACKGROUND, background );
 	SetText( instance, PI_FOLDER, argv[ 2 ] );
 
+	std::vector< Action > actions = ParseActions( std::getenv( "RENDER_TEST_ACOES" ) );
+	size_t nextAction             = 0;
+
 	ProcessOpenGLStruct process = {};
 	process.HostFBO             = fbo;
 
@@ -121,6 +167,14 @@ int main( int argc, char** argv )
 		double t = std::chrono::duration< double >( std::chrono::steady_clock::now() - start ).count();
 		if( t > seconds )
 			break;
+
+		while( nextAction < actions.size() && t >= actions[ nextAction ].time )
+		{
+			std::printf( ">>> t=%.2f botão %s\n", t, actions[ nextAction ].name.c_str() );
+			SetFloat( instance, actions[ nextAction ].param, 1.0f );
+			SetFloat( instance, actions[ nextAction ].param, 0.0f );
+			++nextAction;
+		}
 
 		glBindFramebuffer( GL_FRAMEBUFFER, fbo );
 		auto frameStart = std::chrono::steady_clock::now();
@@ -137,8 +191,11 @@ int main( int argc, char** argv )
 			unsigned char centre[ 4 ], edge[ 4 ];
 			glReadPixels( W / 2, H / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, centre );
 			glReadPixels( 2, H / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, edge );
-			std::printf( "t=%.1f centro=(%3d,%3d,%3d,%3d) borda=(%3d,%3d,%3d,%3d)\n", t, centre[ 0 ], centre[ 1 ], centre[ 2 ],
-			             centre[ 3 ], edge[ 0 ], edge[ 1 ], edge[ 2 ], edge[ 3 ] );
+			FFMixed in;
+			in.UIntValue          = PI_COUNTDOWN;
+			const char* countdown = (const char*)pluginMain( FF_GET_PARAMETER, in, instance ).PointerValue;
+			std::printf( "t=%.1f centro=(%3d,%3d,%3d,%3d) borda=(%3d,%3d,%3d,%3d) proxima em: %s\n", t, centre[ 0 ], centre[ 1 ],
+			             centre[ 2 ], centre[ 3 ], edge[ 0 ], edge[ 1 ], edge[ 2 ], edge[ 3 ], countdown ? countdown : "?" );
 		}
 		std::this_thread::sleep_for( std::chrono::milliseconds( 16 ) );
 	}
