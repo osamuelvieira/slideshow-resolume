@@ -8,7 +8,6 @@
 #include "ImageLoader.h"
 #include "FolderPicker.h"
 #include "FolderScanner.h"
-#include "FolderWatcher.h"
 
 // FFGL source plugin: plays all images of a folder in sequence inside a single Resolume clip,
 // with its own timer, so it keeps running no matter which deck is open.
@@ -103,7 +102,6 @@ private:
 	std::vector< ImageFile > files;
 	bool folderDirty      = false;// another folder: start over
 	bool refreshRequested = false;// "Atualizar": re-read the folder without cutting what is on air
-	FolderWatcher watcher;        // automatic re-read when the folder changes
 
 	// Loading pipeline: decode on a worker thread, then upload into `next` a little per frame.
 	ImageLoader loader;

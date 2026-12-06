@@ -30,8 +30,6 @@ add_library(Slideshow MODULE
     src/GpuImage.h
     src/FolderScanner.cpp
     src/FolderScanner.h
-    src/FolderWatcher.cpp
-    src/FolderWatcher.h
     src/Playlist.cpp
     src/Playlist.h
     src/FolderPicker.cpp
@@ -99,9 +97,8 @@ option(SLIDESHOW_BUILD_TESTS "Build unit tests" ON)
 if(SLIDESHOW_BUILD_TESTS)
     enable_testing()
     add_executable(slideshow_tests tests/FolderScannerTests.cpp
-        src/FolderScanner.cpp src/FolderWatcher.cpp src/Playlist.cpp)
+        src/FolderScanner.cpp src/Playlist.cpp)
     target_include_directories(slideshow_tests PRIVATE src)
-    target_link_libraries(slideshow_tests PRIVATE Threads::Threads)
     if(MSVC)
         target_compile_options(slideshow_tests PRIVATE /utf-8)
     endif()

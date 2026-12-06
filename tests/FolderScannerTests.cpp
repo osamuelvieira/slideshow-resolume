@@ -1,14 +1,11 @@
 // Minimal test runner (no framework): returns non-zero if any check fails.
 #include "FolderScanner.h"
-#include "FolderWatcher.h"
 #include "Playlist.h"
 #include <algorithm>
-#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <thread>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -146,59 +143,11 @@ static void TestPlaylist()
 	CHECK( MergeShuffled( playlist, {}, "e", rng ).empty() );
 }
 
-// Waits up to `seconds` for the watcher to report a change.
-static bool WaitChange( FolderWatcher& watcher, std::vector< ImageFile >& files, double seconds )
-{
-	auto end = std::chrono::steady_clock::now() + std::chrono::duration< double >( seconds );
-	while( std::chrono::steady_clock::now() < end )
-	{
-		if( watcher.TakeChange( files ) )
-			return true;
-		std::this_thread::sleep_for( std::chrono::milliseconds( 10 ) );
-	}
-	return false;
-}
-
-static void TestWatcher()
-{
-	fs::path dir = fs::temp_directory_path() / "slideshow_tests_watcher";
-	fs::remove_all( dir );
-	fs::create_directories( dir );
-	Touch( dir / "1.png" );
-
-	FolderWatcher watcher( std::chrono::milliseconds( 50 ) );
-	std::vector< ImageFile > files = ScanImageFolder( dir.u8string() );
-	watcher.Watch( dir.u8string(), files );
-
-	// Nothing changed: nothing reported.
-	CHECK( !WaitChange( watcher, files, 0.3 ) );
-
-	// A new image is reported (after two equal scans).
-	Touch( dir / "2.png" );
-	CHECK( WaitChange( watcher, files, 2.0 ) && files.size() == 2 );
-
-	// A removed image too.
-	fs::remove( dir / "1.png" );
-	CHECK( WaitChange( watcher, files, 2.0 ) && files.size() == 1 && FileNameOf( files[ 0 ].path ) == "2.png" );
-
-	// Other files do not count.
-	Touch( dir / "notas.txt" );
-	CHECK( !WaitChange( watcher, files, 0.3 ) );
-
-	// Watching nothing: no reports.
-	watcher.Watch( "", {} );
-	Touch( dir / "3.png" );
-	CHECK( !WaitChange( watcher, files, 0.3 ) );
-
-	fs::remove_all( dir );
-}
-
 int main()
 {
 	TestNaturalOrder();
 	TestScanFolder();
 	TestPlaylist();
-	TestWatcher();
 	if( failures == 0 )
 		std::printf( "OK: todos os testes passaram\n" );
 	return failures == 0 ? 0 : 1;

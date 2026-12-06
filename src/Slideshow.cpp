@@ -438,7 +438,7 @@ int Slideshow::Preceding( int index ) const
 	return loop ? count - 1 : -1;
 }
 
-// The folder changed (automatic re-read or "Atualizar"): update the playlist without touching
+// "Atualizar" re-read the folder: update the playlist without touching
 // the image on air. Removed files go away, new ones join, replaced ones are read again.
 void Slideshow::ApplyFolderChange( std::vector< ImageFile > scanned )
 {
@@ -891,7 +891,6 @@ FFResult Slideshow::ProcessOpenGL( ProcessOpenGLStruct* )
 		refreshRequested = false;
 		orderDirty       = false;
 		folderFiles      = ScanImageFolder( folderPath );
-		watcher.Watch( folderPath, folderFiles );
 		std::string message = "Slideshow: " + std::to_string( folderFiles.size() ) + " imagem(ns) em " +
 		                      ( folderPath.empty() ? std::string( "(nenhuma pasta)" ) : folderPath );
 		FFGLLog::LogToHost( message.c_str() );
@@ -900,14 +899,9 @@ FFResult Slideshow::ProcessOpenGL( ProcessOpenGLStruct* )
 	}
 	else if( refreshRequested )
 	{
-		refreshRequested                 = false;
-		std::vector< ImageFile > scanned = ScanImageFolder( folderPath );
-		watcher.Watch( folderPath, scanned );
-		ApplyFolderChange( std::move( scanned ) );
+		refreshRequested = false;
+		ApplyFolderChange( ScanImageFolder( folderPath ) );
 	}
-	std::vector< ImageFile > changed;
-	if( watcher.TakeChange( changed ) )
-		ApplyFolderChange( std::move( changed ) );
 	if( orderDirty )
 	{
 		orderDirty = false;
