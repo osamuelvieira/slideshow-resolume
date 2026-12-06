@@ -18,7 +18,6 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 | v0.9.0 | Gestão da pasta (ordem aleatória, loop, Atualizar sem cortar) | ✅ |
 | v0.9.1 | Recarga automática removida (plugin mais leve) | ✅ |
 | v0.10.0 | Miniatura do clipe (hoje fica preta) | ⬜ |
-| v0.11.0 | Duração por imagem pelo nome do arquivo | ⬜ |
 | v1.0.0 | Pronto para produção | ⬜ |
 
 ---
@@ -124,21 +123,16 @@ Nada no momento. Próximo: v0.10.0.
 ## ⬜ A fazer
 
 ### v0.10.0: Miniatura do clipe
-Hoje o clipe do Slideshow aparece preto na grade do Resolume, o que dificulta achá-lo (e saber qual
-pasta ele exibe) entre os outros clipes. O Resolume tem, no clique direito do clipe, o menu
-*Thumbnail* (atualizar a partir do quadro atual ou carregar de um arquivo).
-- [ ] Investigar como o Resolume gera a miniatura de um source FFGL (ao criar o clipe, no
-      *Thumbnail → Update*, ao abrir a composição) e por que sai preta: provavelmente ela é tirada
-      de uma instância nova, antes de a primeira imagem terminar de carregar em segundo plano
-- [ ] A miniatura mostra a imagem da pasta em vez de preto, inclusive no *Thumbnail → Update*
-      com o clipe no ar
-- [ ] Sem pasta escolhida: miniatura que identifique o plugin, sem aparecer na saída ao vivo
-      (a decidir depois da investigação)
-- [ ] Sem custo na saída ao vivo: nada de travar a thread de render nem de mudar o que vai ao telão
+Hoje o clipe do Slideshow aparece preto na grade do Resolume. O FFGL não tem como o plugin
+fornecer um ícone ou miniatura própria: o Resolume tira a miniatura do primeiro quadro que o plugin
+desenha ao criar o clipe, quando ainda não há pasta escolhida, por isso sai preto. Com uma imagem
+no ar, o clique direito → *Thumbnail* → *Update* funciona (testado no Mac).
+- [ ] Sem pasta escolhida, o plugin desenha uma arte própria (ícone + "Slideshow"), então o clipe
+      já nasce com miniatura reconhecível
+- [ ] A arte vai embutida no plugin (sem arquivo externo) e só aparece sem pasta: com uma pasta
+      escolhida, nada muda na saída
+- [ ] Guia: depois de escolher a pasta, *Thumbnail* → *Update* para a miniatura mostrar a imagem
 - [ ] Testar no Resolume (Mac) e no Windows da igreja
-
-### v0.11.0: Duração por imagem
-- [ ] Sufixo no nome do arquivo define o tempo daquela imagem: `03_aviso_20s.png` = 20 s
 
 ### v1.0.0: Pronto para produção
 - [ ] Teste de longa duração (horas) no Windows
