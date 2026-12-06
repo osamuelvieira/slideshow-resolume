@@ -5,7 +5,7 @@
 #include <vector>
 #include "GpuImage.h"
 #include "ImageLoader.h"
-#include "Library.h"
+#include "FolderPicker.h"
 
 // FFGL source plugin: plays all images of a folder in sequence inside a single Resolume clip,
 // with its own timer, so it keeps running no matter which deck is open.
@@ -31,8 +31,9 @@ private:
 
 	void AddRangeParam( unsigned int index, const char* name, float defaultValue, float min, float max );
 	void UpdateBackgroundParamVisibility( bool raiseEvent );
-	void RefreshLibrary( bool raiseEvent );
-	void ApplyFolderSelection();
+	void PollFolderPicker();
+	void SetFolder( std::string path );
+	void UpdateFolderDisplayName();
 	void ResetPlayback( int startIndex );
 	void ReceiveDecodedImage();
 	void RequestNextImage();
@@ -40,13 +41,10 @@ private:
 	void Draw();
 	int WrapIndex( int index ) const;
 
-	// Library: its subfolders are offered in the "Pasta" option list.
-	std::string libraryText;// "Biblioteca" parameter as typed ("" = default)
-	std::string libraryRoot;// effective library path
-	std::vector< LibraryFolder > folders;
-	float selectedFolderValue = 0.0f;// option value of the chosen folder (0 = none)
-	std::string selectedFolderName;
+	// Folder: typed/pasted in "Pasta" or chosen with the system dialog ("Escolher pasta").
 	std::string folderPath;// folder being played ("" = none)
+	FolderPicker folderPicker;
+	bool chooseHeld  = false;
 	bool refreshHeld = false;
 
 	// Timing parameters

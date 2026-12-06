@@ -7,7 +7,7 @@
 // If RENDER_TEST_SNAPSHOT=<file.ppm> is set, the last frame is saved there (view/convert with
 // `sips -s format png file.ppm --out file.png` on macOS).
 //
-// The folder's parent is used as the plugin's library and the folder is selected in "Pasta".
+// The folder is set in the plugin's "Pasta" parameter.
 //
 // Use with images from make_images.py to check timing, transitions, fit and frame cost.
 #include <OpenGL/OpenGL.h>
@@ -20,18 +20,15 @@
 #include <thread>
 #define TARGET_OS_MAC 1
 #include <ffgl/FFGL.h>
-#include <filesystem>
 #include <string>
 #include <vector>
-#include "Library.h"
 
 // Must match ParamIndex in src/Slideshow.cpp.
 enum : unsigned
 {
 	PI_FOLDER             = 0,
-	PI_SLIDE_SECONDS      = 2,
-	PI_TRANSITION_SECONDS = 3,
-	PI_LIBRARY            = 4,
+	PI_SLIDE_SECONDS      = 3,
+	PI_TRANSITION_SECONDS = 4,
 	PI_BACKGROUND         = 5,
 };
 
@@ -109,17 +106,10 @@ int main( int argc, char** argv )
 		return 1;
 	}
 
-	std::filesystem::path folder = std::filesystem::u8path( argv[ 2 ] );
-	if( !folder.has_filename() )
-		folder = folder.parent_path();// tolerate a trailing slash
-	std::string libraryPath = folder.parent_path().u8string();
-	std::string folderName = folder.filename().u8string();
-
 	SetFloat( instance, PI_SLIDE_SECONDS, slide );
 	SetFloat( instance, PI_TRANSITION_SECONDS, transition );
 	SetFloat( instance, PI_BACKGROUND, background );
-	SetText( instance, PI_LIBRARY, libraryPath.c_str() );
-	SetFloat( instance, PI_FOLDER, FolderOptionValue( folderName ) );
+	SetText( instance, PI_FOLDER, argv[ 2 ] );
 
 	ProcessOpenGLStruct process = {};
 	process.HostFBO             = fbo;

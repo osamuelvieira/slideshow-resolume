@@ -1,6 +1,5 @@
 // Minimal test runner (no framework): returns non-zero if any check fails.
 #include "FolderScanner.h"
-#include "Library.h"
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -69,53 +68,10 @@ static void TestScanFolder()
 	fs::remove_all( dir );
 }
 
-static void TestLibrary()
-{
-	fs::path lib = fs::temp_directory_path() / "slideshow_tests_library";
-	fs::remove_all( lib );
-	fs::create_directories( lib / "Domingo noite" );
-	fs::create_directories( lib / "Domingo manha" );
-	fs::create_directories( lib / "Santa Ceia" );
-	fs::create_directories( lib / ".oculta" );
-	Touch( lib / "Domingo manha" / "01.png" );
-	Touch( lib / "Domingo manha" / "02.jpg" );
-	Touch( lib / "solto.png" );// files directly in the library are not folders
-
-	std::vector< LibraryFolder > folders = ListLibrary( lib.u8string() );
-	CHECK( folders.size() == 3 );
-	if( folders.size() == 3 )
-	{
-		CHECK( folders[ 0 ].name == "Domingo manha" );
-		CHECK( folders[ 0 ].imageCount == 2 );
-		CHECK( folders[ 1 ].name == "Domingo noite" );
-		CHECK( folders[ 1 ].imageCount == 0 );
-		CHECK( folders[ 2 ].name == "Santa Ceia" );
-	}
-
-	// Option values: stable, non-zero, distinct, exactly representable.
-	CHECK( FolderOptionValue( "Domingo manha" ) == FolderOptionValue( "Domingo manha" ) );
-	CHECK( FolderOptionValue( "Domingo manha" ) != FolderOptionValue( "Domingo noite" ) );
-	CHECK( FolderOptionValue( "" ) != 0.0f );
-	float v = FolderOptionValue( "Santa Ceia" );
-	CHECK( v == float( int( v ) ) && v > 0.0f && v < 16777216.0f );
-
-	// Missing library: empty list; EnsureFolderExists creates it.
-	fs::path missing = lib / "nova" / "biblioteca";
-	CHECK( ListLibrary( missing.u8string() ).empty() );
-	CHECK( EnsureFolderExists( missing.u8string() ) );
-	CHECK( fs::is_directory( missing ) );
-	CHECK( !EnsureFolderExists( "" ) );
-
-	CHECK( !DefaultLibraryPath().empty() );
-
-	fs::remove_all( lib );
-}
-
 int main()
 {
 	TestNaturalOrder();
 	TestScanFolder();
-	TestLibrary();
 	if( failures == 0 )
 		std::printf( "OK: todos os testes passaram\n" );
 	return failures == 0 ? 0 : 1;
