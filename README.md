@@ -35,6 +35,7 @@ Ele foi feito para substituir o Autopilot nos avisos de antes do culto:
 4. Dispare o clipe. Agora você pode trocar de aba à vontade: o slideshow continua rodando.
 
 Criou uma pasta nova ou mudou as imagens com o Resolume aberto? Clique em **Atualizar**.
+Com a biblioteca vazia, o menu **Pasta** mostra onde criar as subpastas.
 
 | Parâmetro | O que faz |
 |---|---|

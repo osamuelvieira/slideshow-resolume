@@ -5,6 +5,13 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.4.1] - 2026-12-06
+
+### Corrigido
+- Com a biblioteca vazia, o menu **Pasta** mostrava só "(nenhuma)", um botão que não fazia nada
+  ao clicar. Agora ele diz onde criar as subpastas: "Crie subpastas em Documents/Slideshow e
+  clique em Atualizar".
+
 ## [0.4.0] - 2026-12-06
 
 Fundo desfocado.
