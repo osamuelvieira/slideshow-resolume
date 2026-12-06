@@ -48,8 +48,10 @@ Existem dois slots: **current** (no ar) e **next** (a próxima imagem, carregand
 - GPU: até 2 texturas (current + next). Uma imagem 6144×1536 RGBA ocupa ≈ 38 MB, então o total
   fica em ≈ 76 MB, qualquer que seja o número de imagens na pasta.
 - CPU: no máximo uma imagem decodificada aguardando envio.
-- O envio para a GPU é feito em blocos de 4 MB por quadro (cerca de 2 ms). Medido com
-  `render_test` num Mac M-series: pior quadro ≈ 6 ms com imagens 6144×1536.
+- O envio para a GPU é feito em blocos de 2 MB por quadro (~18 quadros por imagem 6144×1536).
+  Medido com `render_test` num Mac M-series: quadro típico ≈ 5–6 ms, com picos ocasionais de
+  10–17 ms (inclui o `glFinish` do teste). Ainda falta medir no Windows. Se houver queda de
+  frame lá, a próxima etapa é o envio assíncrono via PBO.
 
 ## Ciclo de vida GL
 

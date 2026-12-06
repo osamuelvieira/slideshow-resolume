@@ -5,6 +5,28 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-06
+
+Slideshow básico: substitui o Autopilot.
+
+### Adicionado
+- Exibe **todas as imagens da pasta** em loop, em ordem natural pelo nome (`2_` antes de `10_`).
+- Parâmetro **Tempo (s)**: quanto tempo cada imagem fica no ar (1–120 s, padrão 12).
+- Parâmetro **Transicao (s)**: duração do crossfade (0–5 s, padrão 1; 0 = corte seco).
+- Timer próprio: o slideshow **continua rodando ao trocar de aba** no Resolume.
+- Fade-in da primeira imagem; trocar de pasta faz crossfade sem flash preto.
+- Arquivos corrompidos ou ilegíveis são pulados (aviso no log do Resolume).
+- Arquivos ocultos (inclusive `._*` do macOS) são ignorados; nomes com acento funcionam.
+
+### Desempenho
+- Próxima imagem carregada em segundo plano; só 2 imagens ficam na memória de vídeo, não importa
+  quantas existam na pasta.
+- Envio à GPU dividido em blocos de 2 MB por quadro. No Mac, com imagens 6144×1536, um quadro
+  típico leva ≈ 5–6 ms, com picos ocasionais de 10–17 ms. Ainda falta medir no Windows.
+
+### Alterado
+- O parâmetro **Imagens** agora seleciona a pasta inteira (qualquer imagem dela).
+
 ## [0.1.0] - 2026-12-06
 
 Prova de conceito: valida que o plugin carrega no Resolume Arena (Windows e macOS).
