@@ -96,6 +96,24 @@ um deslocamento do centro; o shader só aplica `p = (uv - 0.5 - offset) / escala
 
 O fundo desfocado sempre usa a escala de Fill, qualquer que seja o Ajuste.
 
+## Tipos de transição
+
+O parâmetro **Tipo transicao** escolhe o efeito; o shader recebe o progresso (`mixAmount`, 0..1),
+o tipo e o sentido (`transitionDir`). Cada slot é amostrado numa posição da saída
+(`sampleSlot(pos, ...)`), o que permite deslocar a imagem inteira, fundo incluído.
+
+- **Crossfade**: `mix(A, B, t)`, linear (igual às versões anteriores).
+- **Corte**: a duração vira 0 na linha do tempo; o parâmetro Transicao (s) fica escondido.
+- **Fade pelo preto**: na primeira metade A vai ao preto, na segunda B sai do preto. Com Fundo =
+  Transparente, passa pelo transparente.
+- **Empurrar (Push)**: B entra pela direita e empurra A para a esquerda, com aceleração suave
+  (`smoothstep`). Cada pixel lê só um dos slots.
+- **Cortina (Wipe)**: uma borda suave (4% da largura) atravessa da esquerda para a direita.
+- O sentido é guardado quando a transição começa (`transitionDir = direction`): depois de
+  **Anterior**, Push e Wipe vão da direita para a esquerda.
+
+Custo medido (Mac, 6144×1536, Fundo Desfocado): pior quadro ≈ 5 ms com Push ou Wipe.
+
 ## Fundo (Preto / Desfocado / Transparente)
 
 Uma imagem que não ocupa o canvas inteiro (Ajuste Inteira ou Original) deixa espaço em volta.
@@ -146,7 +164,7 @@ O Resolume salva os valores dos parâmetros **pelo nome**. Por isso:
   python3 tests/render/make_images.py /tmp/lib/Avisos
   ./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/lib/Avisos 1 0.2 4.3
   ```
-  Argumentos extras: `[largura] [altura] [fundo 0/1/2] [ajuste 0/1/2/3]`. Com `RENDER_TEST_SNAPSHOT=/tmp/q.ppm`,
+  Argumentos extras: `[largura] [altura] [fundo 0/1/2] [ajuste 0/1/2/3] [tipo transicao 0..4]`. Com `RENDER_TEST_SNAPSHOT=/tmp/q.ppm`,
   o último quadro é salvo (`sips -s format png /tmp/q.ppm --out /tmp/q.png` para abrir).
   O teste preenche o parâmetro Pasta com a pasta dada. Imprime a cor no centro e na borda a cada
   0,1 s e o pior quadro. Esperado: fade-in, troca a

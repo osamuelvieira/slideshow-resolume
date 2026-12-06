@@ -37,7 +37,7 @@ Mudou as imagens da pasta com o Resolume aberto? Clique em **Atualizar**.
 | **Escolher pasta** | Abre a janela de pastas do sistema. O Resolume continua rodando enquanto ela está aberta |
 | **Atualizar** | Relê as imagens da pasta (recomeça da primeira) |
 | **Tempo (s)** | Quanto tempo cada imagem fica no ar (1–120 s, padrão 12) |
-| **Transicao (s)** | Duração do crossfade entre imagens (0–5 s, padrão 1; 0 = corte seco) |
+| **Transicao (s)** | Duração da transição entre imagens (0–5 s, padrão 1; 0 = corte seco). Some do painel com Tipo transicao = Corte |
 | **Fundo** | O que aparece em volta de uma imagem que não ocupa o canvas inteiro: `Preto`, `Desfocado` (a própria imagem ampliada e desfocada) ou `Transparente` (mostra as layers de baixo) |
 | **Desfoque** | Intensidade do desfoque (só com Fundo = Desfocado) |
 | **Brilho fundo** | Escurece o fundo desfocado para a arte se destacar (só com Fundo = Desfocado) |
@@ -46,6 +46,7 @@ Mudou as imagens da pasta com o Resolume aberto? Clique em **Atualizar**.
 | **Reiniciar** | Volta à primeira imagem |
 | **Proxima em** | Só leitura: quanto falta para a próxima imagem e a posição na pasta, por exemplo `7 s (3/8)` |
 | **Ajuste** | Como a imagem ocupa a saída: `Inteira (Fit)` (padrão: inteira, com fundo em volta), `Preencher (Fill)` (cobre tudo e corta as sobras), `Esticar (Stretch)` (cobre tudo e distorce) ou `Original (1:1)` (tamanho real em pixels, centralizada) |
+| **Tipo transicao** | Como uma imagem vira a outra: `Crossfade` (padrão), `Corte` (troca seca), `Fade pelo preto` (a atual escurece e a próxima clareia), `Empurrar (Push)` (a próxima entra pela direita empurrando a atual) ou `Cortina (Wipe)` (uma borda suave atravessa da esquerda para a direita). Com **Anterior**, Push e Wipe vão no sentido contrário |
 
 Os botões podem ser mapeados no teclado, MIDI ou OSC pelo próprio Resolume (clique com o botão
 direito no parâmetro).
