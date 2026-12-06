@@ -9,7 +9,7 @@ Ele foi feito para substituir o Autopilot nos avisos de antes do culto:
 - ✅ **Nunca dispara outro clipe** por engano.
 - ✅ Para mudar as imagens, basta colocar ou tirar arquivos da pasta.
 
-> 🚧 Em desenvolvimento. Veja o [roadmap](docs/ROADMAP.md) e o [changelog](CHANGELOG.md).
+> 🚧 Em desenvolvimento. Veja o [roadmap](ROADMAP.md) e o [changelog](CHANGELOG.md).
 
 ## Instalação
 

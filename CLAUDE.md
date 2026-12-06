@@ -2,13 +2,14 @@
 
 Plugin FFGL (source) para **Resolume Arena 7.x** que exibe um slideshow de imagens de uma pasta,
 com timer próprio. Substitui o Autopilot do Resolume, que para quando o operador troca de deck (aba)
-e pode disparar clipes indesejados com "Play Next Clip". Contexto completo em [docs/ROADMAP.md](docs/ROADMAP.md).
+e pode disparar clipes indesejados com "Play Next Clip". Contexto completo em [ROADMAP.md](ROADMAP.md).
 
 ## Regras do repositório
 
 - **Cada alteração é um commit.** Commits pequenos e focados, mensagem em português no formato
   `tipo: descrição` (`feat`, `fix`, `docs`, `build`, `ci`, `refactor`, `test`, `chore`).
-- **Cada recurso novo é um release.** Ao concluir um recurso: atualizar `CHANGELOG.md` e a versão em
+- **Cada recurso novo é um release.** Ao concluir um recurso: atualizar `CHANGELOG.md`, marcar o
+  item no `ROADMAP.md` e a versão em
   `CMakeLists.txt` (`project(... VERSION x.y.z)`), commitar, criar a tag `vX.Y.Z` e dar push da tag.
   O GitHub Actions compila Windows + macOS e publica o release com os binários anexados.
   - Recurso novo → incrementa MINOR (`0.2.0` → `0.3.0`). Correção → PATCH (`0.3.0` → `0.3.1`).
@@ -29,7 +30,7 @@ external/ffgl/        FFGL SDK oficial da Resolume (submódulo git)
 external/stb/         stb_image.h (decodificação de imagens, vendorizado)
 cmake/                arquivos auxiliares de build (Info.plist, .def)
 tests/                testes unitários e host de render headless (macOS)
-docs/                 roadmap, arquitetura, guia do operador
+docs/                 arquitetura, guia do operador
 .github/workflows/    CI (build Win/macOS + release em tags v*)
 ```
 

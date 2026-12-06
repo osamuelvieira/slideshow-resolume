@@ -1,0 +1,118 @@
+# Roadmap
+
+Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a fazer · 🧪 aguardando teste
+
+## Resumo
+
+| Versão | Recurso | Status |
+|---|---|---|
+| v0.1.0 | Prova de conceito | ✅ |
+| v0.2.0 | Slideshow básico (pasta inteira, timer próprio, crossfade) | ✅ 🧪 Windows |
+| v0.3.0 | Seleção de pasta por lista (biblioteca) | 🔨 |
+| v0.4.0 | Fundo desfocado para imagens que não ocupam o canvas | 🔨 |
+| v0.5.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) | ⬜ |
+| v0.6.0 | Enquadramento (Fit, Fill, Stretch, Original) | ⬜ |
+| v0.7.0 | Tipos de transição | ⬜ |
+| v0.8.0 | Gestão da pasta (recarga automática, ordem aleatória, loop) | ⬜ |
+| v0.9.0 | Duração por imagem pelo nome do arquivo | ⬜ |
+| v1.0.0 | Pronto para produção | ⬜ |
+
+---
+
+## ✅ Concluído
+
+### v0.1.0: Prova de conceito
+- [x] Estrutura do projeto: CMake, FFGL SDK, stb_image
+- [x] Build Windows x64 (sem dependências) e macOS universal
+- [x] CI no GitHub Actions com release automático por tag
+- [x] Plugin aparece em *Sources* e exibe uma imagem ajustada à saída (fit)
+
+### v0.2.0: Slideshow básico
+- [x] Todas as imagens da pasta em loop, em ordem natural pelo nome (`2_` antes de `10_`)
+- [x] **Tempo (s)** de cada imagem (1–120, padrão 12)
+- [x] **Transicao (s)**: crossfade de 0–5 s (0 = corte)
+- [x] Timer próprio: continua rodando ao trocar de aba no Resolume
+- [x] Carregamento em segundo plano, só 2 imagens na memória de vídeo
+- [x] Envio à GPU dividido em vários quadros
+- [x] Arquivos corrompidos são pulados; arquivos ocultos (`._*`) são ignorados; nomes com acento funcionam
+- [x] Testes: unitários + host de render headless (macOS)
+- [ ] 🧪 **Testar no Windows da igreja**: carregamento, cores/orientação, acentos, engasgos nas trocas
+
+---
+
+## 🔨 Em andamento
+
+### v0.3.0: Seleção de pasta por lista
+A API de plugins do Resolume só tem seletor de arquivo, não de pasta. Em vez dele, o plugin lista
+as subpastas de uma pasta **biblioteca**.
+- [ ] Biblioteca padrão `Documentos/Slideshow`, criada automaticamente
+- [ ] Parâmetro **Pasta**: menu com as subpastas e o número de imagens de cada uma
+- [ ] Botão **Atualizar**: relê a lista de pastas e as imagens da pasta escolhida
+- [ ] Parâmetro **Biblioteca**: caminho de outra pasta biblioteca (opcional)
+- [ ] A seleção é guardada pelo nome da pasta, então continua certa se outras pastas forem criadas
+- [ ] O seletor de imagem antigo ("Imagens") é removido
+
+### v0.4.0: Fundo desfocado
+Quando a imagem não ocupa 100% do canvas, o espaço que sobra pode ser preenchido por uma versão
+ampliada e desfocada da própria imagem, em vez de barras pretas.
+- [ ] Parâmetro **Fundo**: `Preto` · `Desfocado` · `Transparente`
+- [ ] **Desfoque**: intensidade do desfoque (só aparece com `Desfocado`)
+- [ ] **Brilho fundo**: escurece o fundo para a arte se destacar (só aparece com `Desfocado`)
+- [ ] Em qualquer resolução, e com custo baixo de GPU
+
+---
+
+## ⬜ A fazer
+
+### v0.5.0: Controles manuais
+- [ ] Botões **Próxima** e **Anterior** (reiniciam o timer)
+- [ ] **Pausar**: segura a imagem atual
+- [ ] **Reiniciar**: volta à primeira imagem
+- [ ] Tudo mapeável em teclado/MIDI/OSC pelo próprio Resolume
+
+### v0.6.0: Enquadramento
+- [ ] Parâmetro **Ajuste**: `Fit` (inteira, com fundo), `Fill` (preenche e corta), `Stretch`, `Original (1:1)`
+
+### v0.7.0: Tipos de transição
+- [ ] Crossfade, Corte, Fade pelo preto, Push horizontal, Wipe
+
+### v0.8.0: Gestão da pasta
+- [ ] Recarga automática quando a pasta muda, sem cortar a imagem no ar
+- [ ] Ordem: nome do arquivo / aleatória
+- [ ] Loop on/off (parar na última imagem)
+
+### v0.9.0: Duração por imagem
+- [ ] Sufixo no nome do arquivo define o tempo daquela imagem: `03_aviso_20s.png` = 20 s
+
+### v1.0.0: Pronto para produção
+- [ ] Teste de longa duração (horas) no Windows
+- [ ] Medir o custo por quadro no Windows; envio assíncrono via PBO, se necessário
+- [ ] Guia do operador (1 página): preparar as pastas e operar
+- [ ] Ensaio num culto real antes de substituir o Autopilot
+
+---
+
+## Contexto
+
+### O problema
+Antes do culto, uma layer do Resolume Arena exibe avisos e programações em sequência usando o
+**Autopilot** dos clipes ("Play Next Clip" / "Play Specific Clip", ~12 s).
+1. O Autopilot depende do deck (aba) aberto: ao trocar de aba, o timer congela, o que prende o
+   operador naquela aba.
+2. Com "Play Next Clip", ao trocar para uma aba com clipes na mesma linha, um clipe indesejado
+   pode ir para o telão.
+
+### A solução
+Um plugin **FFGL Source**: o slideshow inteiro é **um único clipe**, com timer e transições
+internos. Um clipe em execução continua tocando quando se troca de deck, e nada fora do plugin é
+disparado. Recomendação: usar uma **layer dedicada** ao slideshow.
+
+### Ambiente de produção
+- Resolume **Arena 7.x** em **Windows x64**. O desenvolvimento é feito num Mac.
+- Composição de **6144×1536**, com a layer ligada a um slice do canvas inteiro. O plugin deve se
+  adaptar a qualquer resolução.
+- Só imagens estáticas, em pasta local.
+
+### Fora do escopo (por enquanto)
+- Vídeos dentro do slideshow.
+- Tratamento especial para pastas sincronizadas na nuvem.
