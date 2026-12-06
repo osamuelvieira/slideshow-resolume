@@ -5,6 +5,14 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.9.1] - 2026-12-06
+
+### Removido
+- Recarga automática da pasta. Para o plugin ficar o mais leve e simples possível durante o
+  culto, ele não vigia mais a pasta: depois de mexer nas imagens, clique em **Atualizar**.
+  O Atualizar continua relendo a pasta **sem cortar a imagem no ar** (imagens novas entram,
+  apagadas saem, substituídas são lidas de novo; com a pasta vazia, a última imagem fica no ar).
+
 ## [0.9.0] - 2026-12-06
 
 Gestão da pasta.
