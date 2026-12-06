@@ -27,6 +27,16 @@ enum ParamIndex : FFUInt32
 	PI_RESTART,            // event: back to the first image
 	PI_COUNTDOWN,          // text, read-only: time left until the next image
 	PI_FIT,                // option: how the image is framed in the output (FitMode)
+	PI_TRANSITION_TYPE,    // option: how one image changes into the next (TransitionType)
+};
+
+enum TransitionType
+{
+	TR_CROSSFADE  = 0,// the new image dissolves over the old one
+	TR_CUT        = 1,// instant change
+	TR_FADE_BLACK = 2,// old image fades out to black, then the new one fades in
+	TR_PUSH       = 3,// the new image pushes the old one out sideways
+	TR_WIPE       = 4,// a soft edge sweeps across, revealing the new image
 };
 
 enum FitMode
@@ -72,7 +82,8 @@ void main()
 }
 )";
 
-// Two images (A = on screen, B = incoming) blended by `mixAmount`.
+// Two images (A = on screen, B = incoming); `mixAmount` (0..1) is the transition progress and
+// `transitionType` how it looks. `transitionDir` is -1 after "Anterior" (push/wipe go the other way).
 // imageScale:  fraction of the output the image covers on each axis (depends on "Ajuste").
 // imageOffset: shift of the image centre, in output units (keeps "Original" pixel-aligned).
 // fillScale:   the same for an image enlarged to cover the whole output (used for the blur).
@@ -91,24 +102,26 @@ uniform vec2 fillScaleB;
 uniform int hasA;
 uniform int hasB;
 uniform float mixAmount;
+uniform int transitionType;// TransitionType
+uniform float transitionDir;// +1 or -1
 uniform int backgroundMode;// 0 black, 1 blurred, 2 transparent
 uniform float blurAmount;  // 0..1
 uniform float bgBrightness;// 0..1
 in vec2 uv;
 out vec4 fragColor;
 
-// Images are stored top row first; flip vertically.
-vec2 toImage( vec2 scale, vec2 offset )
+// Images are stored top row first; flip vertically. `pos` is a point of the output (0..1).
+vec2 toImage( vec2 pos, vec2 scale, vec2 offset )
 {
-	vec2 p = ( uv - 0.5 - offset ) / scale + 0.5;
+	vec2 p = ( pos - 0.5 - offset ) / scale + 0.5;
 	return vec2( p.x, 1.0 - p.y );
 }
 
 // Cheap wide blur: a mipmap level of the small thumbnail (already averaged) smoothed with a
 // 3x3 gaussian. The blur size is relative to the image, so it looks the same at any resolution.
-vec4 blurred( sampler2D thumb, vec2 fillScale )
+vec4 blurred( vec2 pos, sampler2D thumb, vec2 fillScale )
 {
-	vec2 p        = toImage( fillScale, vec2( 0.0 ) );
+	vec2 p        = toImage( pos, fillScale, vec2( 0.0 ) );
 	vec2 size     = vec2( textureSize( thumb, 0 ) );
 	float target  = mix( 160.0, 10.0, blurAmount );// texels across the longest side
 	float lod     = max( 0.0, log2( max( size.x, size.y ) / target ) );
@@ -126,37 +139,79 @@ vec4 blurred( sampler2D thumb, vec2 fillScale )
 	return vec4( c.rgb * bgBrightness, 1.0 );
 }
 
-vec4 background( sampler2D thumb, vec2 fillScale )
+// Black, or nothing at all in transparent mode.
+vec4 empty()
 {
-	if( backgroundMode == 2 )
-		return vec4( 0.0 );
-	if( backgroundMode == 1 )
-		return blurred( thumb, fillScale );
-	return vec4( 0.0, 0.0, 0.0, 1.0 );
+	return backgroundMode == 2 ? vec4( 0.0 ) : vec4( 0.0, 0.0, 0.0, 1.0 );
 }
 
-vec4 sampleSlot( sampler2D image, sampler2D thumb, vec2 scale, vec2 offset, vec2 fillScale, int hasImage )
+vec4 background( vec2 pos, sampler2D thumb, vec2 fillScale )
+{
+	if( backgroundMode == 1 )
+		return blurred( pos, thumb, fillScale );
+	return empty();
+}
+
+vec4 sampleSlot( vec2 pos, sampler2D image, sampler2D thumb, vec2 scale, vec2 offset, vec2 fillScale, int hasImage )
 {
 	if( hasImage == 0 )
-		return backgroundMode == 2 ? vec4( 0.0 ) : vec4( 0.0, 0.0, 0.0, 1.0 );
+		return empty();
 
-	vec2 p = toImage( scale, offset );
+	vec2 p = toImage( pos, scale, offset );
 	if( p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 )
-		return background( thumb, fillScale );
+		return background( pos, thumb, fillScale );
 
 	vec4 c = texture( image, p );
 	// Opaque pixels (the usual case) never pay for the background.
 	if( c.a >= 1.0 || backgroundMode == 2 )
 		return c;// in transparent mode, keep the image's own transparency
 	// Transparent PNG over the background.
-	return vec4( mix( background( thumb, fillScale ).rgb, c.rgb, c.a ), 1.0 );
+	return vec4( mix( background( pos, thumb, fillScale ).rgb, c.rgb, c.a ), 1.0 );
+}
+
+vec4 slotA( vec2 pos )
+{
+	return sampleSlot( pos, imageA, thumbA, imageScaleA, imageOffsetA, fillScaleA, hasA );
+}
+
+vec4 slotB( vec2 pos )
+{
+	return sampleSlot( pos, imageB, thumbB, imageScaleB, imageOffsetB, fillScaleB, hasB );
 }
 
 void main()
 {
-	vec4 a = sampleSlot( imageA, thumbA, imageScaleA, imageOffsetA, fillScaleA, hasA );
-	vec4 b = mixAmount > 0.0 ? sampleSlot( imageB, thumbB, imageScaleB, imageOffsetB, fillScaleB, hasB ) : a;
-	fragColor = mix( a, b, mixAmount );
+	float t = mixAmount;
+	if( t <= 0.0 )
+	{
+		fragColor = slotA( uv );
+		return;
+	}
+
+	if( transitionType == 2 )// fade through black: first half out, second half in
+	{
+		fragColor = t < 0.5 ? mix( slotA( uv ), empty(), t * 2.0 ) : mix( empty(), slotB( uv ), t * 2.0 - 1.0 );
+		return;
+	}
+
+	// Push and wipe run along x; going backwards ("Anterior") they come from the other side.
+	float x = transitionDir < 0.0 ? 1.0 - uv.x : uv.x;
+	if( transitionType == 3 )// push: B enters from the right and pushes A out to the left
+	{
+		float s     = smoothstep( 0.0, 1.0, t );
+		float shift = s * transitionDir;
+		fragColor   = x < 1.0 - s ? slotA( uv + vec2( shift, 0.0 ) ) : slotB( uv + vec2( shift - transitionDir, 0.0 ) );
+		return;
+	}
+	if( transitionType == 4 )// wipe: a soft edge sweeps from left to right revealing B
+	{
+		const float soft = 0.04;// width of the soft edge, fraction of the output width
+		float edge = mix( -soft, 1.0 + soft, t );
+		float k    = 1.0 - smoothstep( edge - soft * 0.5, edge + soft * 0.5, x );// 1 = B
+		fragColor  = k <= 0.0 ? slotA( uv ) : k >= 1.0 ? slotB( uv ) : mix( slotA( uv ), slotB( uv ), k );
+		return;
+	}
+	fragColor = mix( slotA( uv ), slotB( uv ), t );// crossfade
 }
 )";
 
@@ -190,6 +245,13 @@ Slideshow::Slideshow()
 	SetParamElementInfo( PI_FIT, 1, "Preencher (Fill)", float( FIT_FILL ) );
 	SetParamElementInfo( PI_FIT, 2, "Esticar (Stretch)", float( FIT_STRETCH ) );
 	SetParamElementInfo( PI_FIT, 3, "Original (1:1)", float( FIT_ORIGINAL ) );
+
+	SetOptionParamInfo( PI_TRANSITION_TYPE, "Tipo transicao", 5, float( TR_CROSSFADE ) );
+	SetParamElementInfo( PI_TRANSITION_TYPE, 0, "Crossfade", float( TR_CROSSFADE ) );
+	SetParamElementInfo( PI_TRANSITION_TYPE, 1, "Corte", float( TR_CUT ) );
+	SetParamElementInfo( PI_TRANSITION_TYPE, 2, "Fade pelo preto", float( TR_FADE_BLACK ) );
+	SetParamElementInfo( PI_TRANSITION_TYPE, 3, "Empurrar (Push)", float( TR_PUSH ) );
+	SetParamElementInfo( PI_TRANSITION_TYPE, 4, "Cortina (Wipe)", float( TR_WIPE ) );
 
 	FFGLLog::LogToHost( "Slideshow " SLIDESHOW_VERSION_STRING " criado" );
 }
@@ -374,6 +436,7 @@ void Slideshow::UpdateTimeline( TimePoint now )
 			transitioning      = true;
 			transitionStart    = now;
 			transitionProgress = 0.0f;
+			transitionDir      = direction;// "Anterior" pushes/wipes the other way
 			advanceNow         = false;
 			StartSlideTimer( now );
 		}
@@ -381,8 +444,8 @@ void Slideshow::UpdateTimeline( TimePoint now )
 
 	if( transitioning )
 	{
-		// A transition can never be longer than the slide itself.
-		float duration = std::min( transitionSeconds, slideSeconds );
+		// A transition can never be longer than the slide itself. "Corte" is always instant.
+		float duration = transitionType == TR_CUT ? 0.0f : std::min( transitionSeconds, slideSeconds );
 		float progress = duration <= 0.0f ? 1.0f : Seconds( now - transitionStart ).count() / duration;
 		if( progress < 1.0f )
 		{
@@ -597,6 +660,8 @@ void Slideshow::Draw()
 	glUniform1i( shader.FindUniform( "hasA" ), current.IsEmpty() ? 0 : 1 );
 	glUniform1i( shader.FindUniform( "hasB" ), transitioning ? 1 : 0 );
 	glUniform1f( shader.FindUniform( "mixAmount" ), transitioning ? transitionProgress : 0.0f );
+	glUniform1i( shader.FindUniform( "transitionType" ), transitionType );
+	glUniform1f( shader.FindUniform( "transitionDir" ), transitionDir < 0 ? -1.0f : 1.0f );
 	glUniform1i( shader.FindUniform( "backgroundMode" ), backgroundMode );
 	glUniform1f( shader.FindUniform( "blurAmount" ), blurAmount );
 	glUniform1f( shader.FindUniform( "bgBrightness" ), backgroundBrightness );
@@ -684,6 +749,18 @@ FFResult Slideshow::SetFloatParameter( unsigned int index, float value )
 		fitMode  = ( mode < FIT_FIT || mode > FIT_ORIGINAL ) ? FIT_FIT : mode;
 		return FF_SUCCESS;
 	}
+	case PI_TRANSITION_TYPE:
+	{
+		int type = int( value + 0.5f );
+		if( type < TR_CROSSFADE || type > TR_WIPE )
+			type = TR_CROSSFADE;
+		if( type != transitionType )
+		{
+			transitionType = type;
+			SetParamVisibility( PI_TRANSITION_SECONDS, transitionType != TR_CUT, true );
+		}
+		return FF_SUCCESS;
+	}
 	case PI_BLUR:
 		blurAmount = std::min( 1.0f, std::max( 0.0f, value ) );
 		return FF_SUCCESS;
@@ -720,6 +797,8 @@ float Slideshow::GetFloatParameter( unsigned int index )
 		return float( backgroundMode );
 	case PI_FIT:
 		return float( fitMode );
+	case PI_TRANSITION_TYPE:
+		return float( transitionType );
 	case PI_BLUR:
 		return blurAmount;
 	case PI_BG_BRIGHTNESS:

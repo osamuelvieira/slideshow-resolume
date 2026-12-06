@@ -75,6 +75,9 @@ private:
 	// Framing of the image in the output ("Ajuste")
 	int fitMode = 0;// FitMode
 
+	// Look of the change between images ("Tipo transicao")
+	int transitionType = 0;// TransitionType
+
 	// Folder contents (UTF-8 paths, natural order)
 	std::vector< std::string > files;
 	bool folderDirty = false;
@@ -102,6 +105,7 @@ private:
 	TimePoint slideStart;
 	TimePoint transitionStart;
 	float transitionProgress = 0.0f;
+	int transitionDir        = 1;// direction of the running transition (-1 after "Anterior")
 	bool glReady = false;
 
 	ffglex::FFGLShader shader;
