@@ -12,7 +12,7 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 | v0.4.0 | Fundo desfocado para imagens que não ocupam o canvas | ✅ |
 | v0.4.1 | Correção: dica no menu Pasta com a biblioteca vazia | ✅ |
 | v0.5.0 | Pasta escolhida livremente (janela de pastas do sistema), sem diretório padrão | ✅ |
-| v0.6.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) e contagem regressiva | ✅ 🧪 Resolume |
+| v0.6.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) e contagem regressiva | ✅ |
 | v0.7.0 | Enquadramento (Fit, Fill, Stretch, Original) | ⬜ |
 | v0.8.0 | Tipos de transição | ⬜ |
 | v0.9.0 | Gestão da pasta (recarga automática, ordem aleatória, loop) | ⬜ |
@@ -82,7 +82,7 @@ próprio sistema.
 - [x] **Proxima em**: contagem regressiva no painel, com a posição: `7 s (3/8)`
 - [x] Tudo mapeável em teclado/MIDI/OSC pelo próprio Resolume
 - [x] Testado no `render_test` (botões roteirizados, 6144×1536)
-- [ ] 🧪 Testar no Resolume: botões, nome "Continuar (pausado)" e o campo Proxima em atualizando
+- [x] Testado no Resolume (Mac): botões, nome "Continuar (pausado)" e o campo Proxima em atualizando
 
 ---
 
