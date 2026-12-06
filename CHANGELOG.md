@@ -5,6 +5,28 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.9.0] - 2026-12-06
+
+Gestão da pasta.
+
+### Adicionado
+- **Recarga automática**: o plugin relê a pasta sozinho a cada segundo. Imagens novas, apagadas
+  ou substituídas entram no slideshow em cerca de 2 segundos, **sem cortar a imagem no ar**:
+  - uma imagem apagada enquanto está no ar termina o seu tempo normalmente;
+  - um arquivo ainda sendo copiado só entra quando a cópia termina;
+  - se a pasta ficar vazia, a última imagem continua no telão até chegarem imagens novas.
+- Parâmetro **Ordem**: `Nome do arquivo` (padrão, igual às versões anteriores) ou `Aleatoria`.
+  A ordem aleatória é sorteada de novo a cada volta, mostra cada imagem uma vez por volta e
+  nunca abre a volta com a imagem que acabou de passar.
+- Parâmetro **Loop** (ligado por padrão). Desligado, o slideshow para na última imagem e
+  **Proxima em** mostra `fim (8/8)`; **Anterior**/**Proxima** param na primeira/última imagem.
+- Por serem parâmetros novos, **Ordem** e **Loop** aparecem no fim do painel.
+
+### Alterado
+- **Atualizar** não recomeça mais da primeira imagem: relê a pasta na hora, do mesmo jeito que a
+  recarga automática. Para voltar ao começo, use **Reiniciar**.
+- **Reiniciar** na ordem aleatória começa uma volta nova, com outro sorteio.
+
 ## [0.8.0] - 2026-12-06
 
 Tipos de transição.

@@ -15,7 +15,7 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 | v0.6.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) e contagem regressiva | ✅ |
 | v0.7.0 | Enquadramento (Fit, Fill, Stretch, Original) | ✅ |
 | v0.8.0 | Tipos de transição | ✅ |
-| v0.9.0 | Gestão da pasta (recarga automática, ordem aleatória, loop) | ⬜ |
+| v0.9.0 | Gestão da pasta (recarga automática, ordem aleatória, loop) | ✅ 🧪 Resolume |
 | v0.10.0 | Duração por imagem pelo nome do arquivo | ⬜ |
 | v1.0.0 | Pronto para produção | ⬜ |
 
@@ -97,20 +97,28 @@ próprio sistema.
 - [x] Testado no `render_test` (os 5 tipos, Anterior com Push; 6144×1536 com fundo desfocado)
 - [x] Testado no Resolume (Mac): menu, os cinco tipos e Transicao (s) sumindo com Corte
 
+### v0.9.0: Gestão da pasta
+- [x] Recarga automática: pasta relida a cada 1 s numa thread; mudança aplicada após duas
+      leituras iguais (arquivo em cópia não entra pela metade)
+- [x] A imagem no ar nunca é cortada, nem se o arquivo dela for apagado; pasta vazia mantém a última
+- [x] **Atualizar** relê na hora sem recomeçar
+- [x] Parâmetro **Ordem**: `Nome do arquivo` / `Aleatoria` (novo sorteio a cada volta, sem repetir
+      a imagem que acabou de passar)
+- [x] Parâmetro **Loop**: desligado, para na última imagem (`fim (n/n)`)
+- [x] Testado no `render_test` (inclusive criando/apagando arquivos com o show rodando; 6144×1536)
+      e em testes unitários (playlist e observador de pasta)
+- [ ] 🧪 Testar no Resolume: Ordem, Loop e copiar/apagar imagens na pasta com o clipe no ar
+- [ ] 🧪 Testar no Windows: copiar imagens grandes pelo Explorer com o clipe no ar
+
 ---
 
 ## 🔨 Em andamento
 
-Nada no momento. Próximo: v0.9.0.
+Nada no momento. Próximo: v0.10.0.
 
 ---
 
 ## ⬜ A fazer
-
-### v0.9.0: Gestão da pasta
-- [ ] Recarga automática quando a pasta muda, sem cortar a imagem no ar
-- [ ] Ordem: nome do arquivo / aleatória
-- [ ] Loop on/off (parar na última imagem)
 
 ### v0.10.0: Duração por imagem
 - [ ] Sufixo no nome do arquivo define o tempo daquela imagem: `03_aviso_20s.png` = 20 s
