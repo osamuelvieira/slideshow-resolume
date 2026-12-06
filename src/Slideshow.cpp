@@ -17,6 +17,16 @@ enum ParamIndex : FFUInt32
 	PI_SLIDE_SECONDS,
 	PI_TRANSITION_SECONDS,
 	PI_LIBRARY,            // text: library folder ("" = Documents/Slideshow)
+	PI_BACKGROUND,         // option: what fills the canvas around an image that does not cover it
+	PI_BLUR,               // 0..1, only with BG_BLURRED
+	PI_BG_BRIGHTNESS,      // 0..1, only with BG_BLURRED
+};
+
+enum BackgroundMode
+{
+	BG_BLACK       = 0,
+	BG_BLURRED     = 1,
+	BG_TRANSPARENT = 2,
 };
 
 static const float NO_FOLDER_VALUE = 0.0f;
@@ -50,33 +60,86 @@ void main()
 )";
 
 // Two images (A = on screen, B = incoming) blended by `mixAmount`.
-// `scale` is the fraction of the output each image covers on each axis (fit);
-// outside an image, or when a slot is empty, we draw `background`.
+// fitScale:  fraction of the output the image covers on each axis (image fully visible).
+// fillScale: the same for an image enlarged to cover the whole output (used for the blur).
+// Around the image we draw black, a blurred enlarged copy of the image, or transparency.
 static const char fragmentShaderCode[] = R"(#version 410 core
 uniform sampler2D imageA;
 uniform sampler2D imageB;
-uniform vec2 scaleA;
-uniform vec2 scaleB;
+uniform sampler2D thumbA;// small copies (<= 256 px) with mipmaps, for the blur
+uniform sampler2D thumbB;
+uniform vec2 fitScaleA;
+uniform vec2 fitScaleB;
+uniform vec2 fillScaleA;
+uniform vec2 fillScaleB;
 uniform int hasA;
 uniform int hasB;
 uniform float mixAmount;
-uniform vec4 background;
+uniform int backgroundMode;// 0 black, 1 blurred, 2 transparent
+uniform float blurAmount;  // 0..1
+uniform float bgBrightness;// 0..1
 in vec2 uv;
 out vec4 fragColor;
 
-vec4 sampleImage( sampler2D image, vec2 scale, int hasImage )
+// Images are stored top row first; flip vertically.
+vec2 toImage( vec2 scale )
 {
 	vec2 p = ( uv - 0.5 ) / scale + 0.5;
-	if( hasImage == 0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 )
-		return background;
-	// Images are stored top row first; flip vertically.
-	return texture( image, vec2( p.x, 1.0 - p.y ) );
+	return vec2( p.x, 1.0 - p.y );
+}
+
+// Cheap wide blur: a mipmap level of the small thumbnail (already averaged) smoothed with a
+// 3x3 gaussian. The blur size is relative to the image, so it looks the same at any resolution.
+vec4 blurred( sampler2D thumb, vec2 fillScale )
+{
+	vec2 p        = toImage( fillScale );
+	vec2 size     = vec2( textureSize( thumb, 0 ) );
+	float target  = mix( 160.0, 10.0, blurAmount );// texels across the longest side
+	float lod     = max( 0.0, log2( max( size.x, size.y ) / target ) );
+	vec2 texel    = exp2( lod ) / size;
+	vec4 sum      = vec4( 0.0 );
+	float weights = 0.0;
+	for( int y = -1; y <= 1; ++y )
+		for( int x = -1; x <= 1; ++x )
+		{
+			float w = ( x == 0 ? 2.0 : 1.0 ) * ( y == 0 ? 2.0 : 1.0 );
+			sum += w * textureLod( thumb, p + vec2( x, y ) * texel, lod );
+			weights += w;
+		}
+	vec4 c = sum / weights;
+	return vec4( c.rgb * bgBrightness, 1.0 );
+}
+
+vec4 background( sampler2D thumb, vec2 fillScale )
+{
+	if( backgroundMode == 2 )
+		return vec4( 0.0 );
+	if( backgroundMode == 1 )
+		return blurred( thumb, fillScale );
+	return vec4( 0.0, 0.0, 0.0, 1.0 );
+}
+
+vec4 sampleSlot( sampler2D image, sampler2D thumb, vec2 fitScale, vec2 fillScale, int hasImage )
+{
+	if( hasImage == 0 )
+		return backgroundMode == 2 ? vec4( 0.0 ) : vec4( 0.0, 0.0, 0.0, 1.0 );
+
+	vec2 p = toImage( fitScale );
+	if( p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 )
+		return background( thumb, fillScale );
+
+	vec4 c = texture( image, p );
+	// Opaque pixels (the usual case) never pay for the background.
+	if( c.a >= 1.0 || backgroundMode == 2 )
+		return c;// in transparent mode, keep the image's own transparency
+	// Transparent PNG over the background.
+	return vec4( mix( background( thumb, fillScale ).rgb, c.rgb, c.a ), 1.0 );
 }
 
 void main()
 {
-	vec4 a = sampleImage( imageA, scaleA, hasA );
-	vec4 b = mixAmount > 0.0 ? sampleImage( imageB, scaleB, hasB ) : a;
+	vec4 a = sampleSlot( imageA, thumbA, fitScaleA, fillScaleA, hasA );
+	vec4 b = mixAmount > 0.0 ? sampleSlot( imageB, thumbB, fitScaleB, fillScaleB, hasB ) : a;
 	fragColor = mix( a, b, mixAmount );
 }
 )";
@@ -93,6 +156,14 @@ Slideshow::Slideshow()
 	AddRangeParam( PI_TRANSITION_SECONDS, "Transicao (s)", transitionSeconds, 0.0f, 5.0f );
 	SetParamInfo( PI_LIBRARY, "Biblioteca", FF_TYPE_TEXT, "" );
 
+	SetOptionParamInfo( PI_BACKGROUND, "Fundo", 3, float( BG_BLACK ) );
+	SetParamElementInfo( PI_BACKGROUND, 0, "Preto", float( BG_BLACK ) );
+	SetParamElementInfo( PI_BACKGROUND, 1, "Desfocado", float( BG_BLURRED ) );
+	SetParamElementInfo( PI_BACKGROUND, 2, "Transparente", float( BG_TRANSPARENT ) );
+	AddRangeParam( PI_BLUR, "Desfoque", blurAmount, 0.0f, 1.0f );
+	AddRangeParam( PI_BG_BRIGHTNESS, "Brilho fundo", backgroundBrightness, 0.0f, 1.0f );
+	UpdateBackgroundParamVisibility( false );
+
 	RefreshLibrary( false );
 
 	FFGLLog::LogToHost( "Slideshow " SLIDESHOW_VERSION_STRING " criado" );
@@ -107,6 +178,14 @@ void Slideshow::AddRangeParam( unsigned int index, const char* name, float defau
 	if( ParamInfo* info = FindParamInfo( index ) )
 		info->defaultFloatVal = defaultValue;
 	SetParamRange( index, min, max );
+}
+
+// Blur settings only make sense with the blurred background.
+void Slideshow::UpdateBackgroundParamVisibility( bool raiseEvent )
+{
+	bool blurred = backgroundMode == BG_BLURRED;
+	SetParamVisibility( PI_BLUR, blurred, raiseEvent );
+	SetParamVisibility( PI_BG_BRIGHTNESS, blurred, raiseEvent );
 }
 
 // Re-reads the library and rebuilds the "Pasta" option list.
@@ -304,39 +383,59 @@ void Slideshow::UpdateTimeline( TimePoint now )
 	}
 }
 
-static void FitScale( int imageWidth, int imageHeight, const FFGLViewportStruct& viewport, float& scaleX, float& scaleY )
+struct Scale
 {
-	scaleX = scaleY = 1.0f;
+	float x = 1.0f, y = 1.0f;
+};
+
+// fit:  the whole image is visible (scale <= 1 on one axis, bars elsewhere).
+// fill: the image covers the whole output (scale >= 1 on one axis, cropped).
+static Scale ImageScale( int imageWidth, int imageHeight, const FFGLViewportStruct& viewport, bool fill )
+{
+	Scale s;
 	if( imageWidth <= 0 || imageHeight <= 0 || viewport.width == 0 || viewport.height == 0 )
-		return;
-	float imageAspect  = float( imageWidth ) / float( imageHeight );
-	float outputAspect = float( viewport.width ) / float( viewport.height );
-	if( imageAspect > outputAspect )
-		scaleY = outputAspect / imageAspect;
+		return s;
+	float ratio = ( float( imageWidth ) / float( imageHeight ) ) / ( float( viewport.width ) / float( viewport.height ) );
+	bool wider  = ratio > 1.0f;// image is wider than the output
+	// fit + wider image or fill + narrower image: height is the axis that changes.
+	if( wider != fill )
+		s.y = 1.0f / ratio;
 	else
-		scaleX = imageAspect / outputAspect;
+		s.x = ratio;
+	return s;
 }
 
 void Slideshow::Draw()
 {
-	float scaleAX, scaleAY, scaleBX, scaleBY;
-	FitScale( current.Width(), current.Height(), currentViewport, scaleAX, scaleAY );
-	FitScale( next.Width(), next.Height(), currentViewport, scaleBX, scaleBY );
+	Scale fitA  = ImageScale( current.Width(), current.Height(), currentViewport, false );
+	Scale fitB  = ImageScale( next.Width(), next.Height(), currentViewport, false );
+	Scale fillA = ImageScale( current.Width(), current.Height(), currentViewport, true );
+	Scale fillB = ImageScale( next.Width(), next.Height(), currentViewport, true );
 
 	ScopedShaderBinding shaderBinding( shader.GetGLID() );
 	ScopedSamplerActivation activateA( 0 );
 	Scoped2DTextureBinding bindA( current.Texture() );
 	ScopedSamplerActivation activateB( 1 );
 	Scoped2DTextureBinding bindB( next.Texture() );
+	ScopedSamplerActivation activateThumbA( 2 );
+	Scoped2DTextureBinding bindThumbA( current.Thumbnail() );
+	ScopedSamplerActivation activateThumbB( 3 );
+	Scoped2DTextureBinding bindThumbB( next.Thumbnail() );
 
 	glUniform1i( shader.FindUniform( "imageA" ), 0 );
 	glUniform1i( shader.FindUniform( "imageB" ), 1 );
-	glUniform2f( shader.FindUniform( "scaleA" ), scaleAX, scaleAY );
-	glUniform2f( shader.FindUniform( "scaleB" ), scaleBX, scaleBY );
+	glUniform1i( shader.FindUniform( "thumbA" ), 2 );
+	glUniform1i( shader.FindUniform( "thumbB" ), 3 );
+	glUniform2f( shader.FindUniform( "fitScaleA" ), fitA.x, fitA.y );
+	glUniform2f( shader.FindUniform( "fitScaleB" ), fitB.x, fitB.y );
+	glUniform2f( shader.FindUniform( "fillScaleA" ), fillA.x, fillA.y );
+	glUniform2f( shader.FindUniform( "fillScaleB" ), fillB.x, fillB.y );
 	glUniform1i( shader.FindUniform( "hasA" ), current.IsEmpty() ? 0 : 1 );
 	glUniform1i( shader.FindUniform( "hasB" ), transitioning ? 1 : 0 );
 	glUniform1f( shader.FindUniform( "mixAmount" ), transitioning ? transitionProgress : 0.0f );
-	glUniform4f( shader.FindUniform( "background" ), 0.0f, 0.0f, 0.0f, 1.0f );
+	glUniform1i( shader.FindUniform( "backgroundMode" ), backgroundMode );
+	glUniform1f( shader.FindUniform( "blurAmount" ), blurAmount );
+	glUniform1f( shader.FindUniform( "bgBrightness" ), backgroundBrightness );
 
 	quad.Draw();
 }
@@ -393,6 +492,24 @@ FFResult Slideshow::SetFloatParameter( unsigned int index, float value )
 	case PI_SLIDE_SECONDS:
 		slideSeconds = std::max( 1.0f, value );
 		return FF_SUCCESS;
+	case PI_BACKGROUND:
+	{
+		int mode = int( value + 0.5f );
+		if( mode < BG_BLACK || mode > BG_TRANSPARENT )
+			mode = BG_BLACK;
+		if( mode != backgroundMode )
+		{
+			backgroundMode = mode;
+			UpdateBackgroundParamVisibility( true );
+		}
+		return FF_SUCCESS;
+	}
+	case PI_BLUR:
+		blurAmount = std::min( 1.0f, std::max( 0.0f, value ) );
+		return FF_SUCCESS;
+	case PI_BG_BRIGHTNESS:
+		backgroundBrightness = std::min( 1.0f, std::max( 0.0f, value ) );
+		return FF_SUCCESS;
 	case PI_TRANSITION_SECONDS:
 		transitionSeconds = std::max( 0.0f, value );
 		return FF_SUCCESS;
@@ -411,6 +528,12 @@ float Slideshow::GetFloatParameter( unsigned int index )
 		return refreshHeld ? 1.0f : 0.0f;
 	case PI_SLIDE_SECONDS:
 		return slideSeconds;
+	case PI_BACKGROUND:
+		return float( backgroundMode );
+	case PI_BLUR:
+		return blurAmount;
+	case PI_BG_BRIGHTNESS:
+		return backgroundBrightness;
 	case PI_TRANSITION_SECONDS:
 		return transitionSeconds;
 	default:
@@ -451,6 +574,10 @@ char* Slideshow::GetParameterDisplay( unsigned int index )
 	case PI_FOLDER:
 		std::snprintf( displayBuffer, sizeof( displayBuffer ), "%s",
 		               selectedFolderName.empty() ? "(nenhuma)" : selectedFolderName.c_str() );
+		return displayBuffer;
+	case PI_BLUR:
+	case PI_BG_BRIGHTNESS:
+		std::snprintf( displayBuffer, sizeof( displayBuffer ), "%.0f%%", GetFloatParameter( index ) * 100.0f );
 		return displayBuffer;
 	case PI_SLIDE_SECONDS:
 	case PI_TRANSITION_SECONDS:

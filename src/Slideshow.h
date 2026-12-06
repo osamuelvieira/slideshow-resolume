@@ -30,6 +30,7 @@ private:
 	using TimePoint = Clock::time_point;
 
 	void AddRangeParam( unsigned int index, const char* name, float defaultValue, float min, float max );
+	void UpdateBackgroundParamVisibility( bool raiseEvent );
 	void RefreshLibrary( bool raiseEvent );
 	void ApplyFolderSelection();
 	void ResetPlayback( int startIndex );
@@ -51,6 +52,11 @@ private:
 	// Timing parameters
 	float slideSeconds      = 12.0f;
 	float transitionSeconds = 1.0f;
+
+	// Background around images that do not cover the whole canvas
+	int backgroundMode         = 0;// BackgroundMode
+	float blurAmount           = 0.5f;
+	float backgroundBrightness = 0.6f;
 
 	// Folder contents (UTF-8 paths, natural order)
 	std::vector< std::string > files;
