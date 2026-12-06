@@ -26,6 +26,15 @@ enum ParamIndex : FFUInt32
 	                       // saved while paused never starts paused.
 	PI_RESTART,            // event: back to the first image
 	PI_COUNTDOWN,          // text, read-only: time left until the next image
+	PI_FIT,                // option: how the image is framed in the output (FitMode)
+};
+
+enum FitMode
+{
+	FIT_FIT      = 0,// whole image visible, background around it
+	FIT_FILL     = 1,// covers the whole output, cropping what does not fit
+	FIT_STRETCH  = 2,// covers the whole output, distorting the proportions
+	FIT_ORIGINAL = 3,// one image pixel per output pixel, centred
 };
 
 enum BackgroundMode
@@ -64,16 +73,19 @@ void main()
 )";
 
 // Two images (A = on screen, B = incoming) blended by `mixAmount`.
-// fitScale:  fraction of the output the image covers on each axis (image fully visible).
-// fillScale: the same for an image enlarged to cover the whole output (used for the blur).
+// imageScale:  fraction of the output the image covers on each axis (depends on "Ajuste").
+// imageOffset: shift of the image centre, in output units (keeps "Original" pixel-aligned).
+// fillScale:   the same for an image enlarged to cover the whole output (used for the blur).
 // Around the image we draw black, a blurred enlarged copy of the image, or transparency.
 static const char fragmentShaderCode[] = R"(#version 410 core
 uniform sampler2D imageA;
 uniform sampler2D imageB;
 uniform sampler2D thumbA;// small copies (<= 256 px) with mipmaps, for the blur
 uniform sampler2D thumbB;
-uniform vec2 fitScaleA;
-uniform vec2 fitScaleB;
+uniform vec2 imageScaleA;
+uniform vec2 imageScaleB;
+uniform vec2 imageOffsetA;
+uniform vec2 imageOffsetB;
 uniform vec2 fillScaleA;
 uniform vec2 fillScaleB;
 uniform int hasA;
@@ -86,9 +98,9 @@ in vec2 uv;
 out vec4 fragColor;
 
 // Images are stored top row first; flip vertically.
-vec2 toImage( vec2 scale )
+vec2 toImage( vec2 scale, vec2 offset )
 {
-	vec2 p = ( uv - 0.5 ) / scale + 0.5;
+	vec2 p = ( uv - 0.5 - offset ) / scale + 0.5;
 	return vec2( p.x, 1.0 - p.y );
 }
 
@@ -96,7 +108,7 @@ vec2 toImage( vec2 scale )
 // 3x3 gaussian. The blur size is relative to the image, so it looks the same at any resolution.
 vec4 blurred( sampler2D thumb, vec2 fillScale )
 {
-	vec2 p        = toImage( fillScale );
+	vec2 p        = toImage( fillScale, vec2( 0.0 ) );
 	vec2 size     = vec2( textureSize( thumb, 0 ) );
 	float target  = mix( 160.0, 10.0, blurAmount );// texels across the longest side
 	float lod     = max( 0.0, log2( max( size.x, size.y ) / target ) );
@@ -123,12 +135,12 @@ vec4 background( sampler2D thumb, vec2 fillScale )
 	return vec4( 0.0, 0.0, 0.0, 1.0 );
 }
 
-vec4 sampleSlot( sampler2D image, sampler2D thumb, vec2 fitScale, vec2 fillScale, int hasImage )
+vec4 sampleSlot( sampler2D image, sampler2D thumb, vec2 scale, vec2 offset, vec2 fillScale, int hasImage )
 {
 	if( hasImage == 0 )
 		return backgroundMode == 2 ? vec4( 0.0 ) : vec4( 0.0, 0.0, 0.0, 1.0 );
 
-	vec2 p = toImage( fitScale );
+	vec2 p = toImage( scale, offset );
 	if( p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 )
 		return background( thumb, fillScale );
 
@@ -142,8 +154,8 @@ vec4 sampleSlot( sampler2D image, sampler2D thumb, vec2 fitScale, vec2 fillScale
 
 void main()
 {
-	vec4 a = sampleSlot( imageA, thumbA, fitScaleA, fillScaleA, hasA );
-	vec4 b = mixAmount > 0.0 ? sampleSlot( imageB, thumbB, fitScaleB, fillScaleB, hasB ) : a;
+	vec4 a = sampleSlot( imageA, thumbA, imageScaleA, imageOffsetA, fillScaleA, hasA );
+	vec4 b = mixAmount > 0.0 ? sampleSlot( imageB, thumbB, imageScaleB, imageOffsetB, fillScaleB, hasB ) : a;
 	fragColor = mix( a, b, mixAmount );
 }
 )";
@@ -172,6 +184,12 @@ Slideshow::Slideshow()
 	SetParamInfof( PI_PAUSE, "Pausar", FF_TYPE_EVENT );
 	SetParamInfof( PI_RESTART, "Reiniciar", FF_TYPE_EVENT );
 	SetParamInfo( PI_COUNTDOWN, "Proxima em", FF_TYPE_TEXT, countdownText.c_str() );
+
+	SetOptionParamInfo( PI_FIT, "Ajuste", 4, float( FIT_FIT ) );
+	SetParamElementInfo( PI_FIT, 0, "Inteira (Fit)", float( FIT_FIT ) );
+	SetParamElementInfo( PI_FIT, 1, "Preencher (Fill)", float( FIT_FILL ) );
+	SetParamElementInfo( PI_FIT, 2, "Esticar (Stretch)", float( FIT_STRETCH ) );
+	SetParamElementInfo( PI_FIT, 3, "Original (1:1)", float( FIT_ORIGINAL ) );
 
 	FFGLLog::LogToHost( "Slideshow " SLIDESHOW_VERSION_STRING " criado" );
 }
@@ -495,6 +513,14 @@ struct Scale
 	float x = 1.0f, y = 1.0f;
 };
 
+// Where the image goes in the output: its size (fraction of the output on each axis) and the
+// shift of its centre (in output units).
+struct Placement
+{
+	Scale scale;
+	Scale offset{ 0.0f, 0.0f };
+};
+
 // fit:  the whole image is visible (scale <= 1 on one axis, bars elsewhere).
 // fill: the image covers the whole output (scale >= 1 on one axis, cropped).
 static Scale ImageScale( int imageWidth, int imageHeight, const FFGLViewportStruct& viewport, bool fill )
@@ -512,10 +538,39 @@ static Scale ImageScale( int imageWidth, int imageHeight, const FFGLViewportStru
 	return s;
 }
 
+// Size and position of the image in the output for the "Ajuste" mode.
+static Placement PlaceImage( int imageWidth, int imageHeight, const FFGLViewportStruct& viewport, int fitMode )
+{
+	Placement place;
+	switch( fitMode )
+	{
+	case FIT_FILL:
+		place.scale = ImageScale( imageWidth, imageHeight, viewport, true );
+		break;
+	case FIT_STRETCH:
+		break;// scale 1 on both axes
+	case FIT_ORIGINAL:
+		if( imageWidth <= 0 || imageHeight <= 0 || viewport.width == 0 || viewport.height == 0 )
+			break;
+		place.scale = { float( imageWidth ) / float( viewport.width ), float( imageHeight ) / float( viewport.height ) };
+		// Centred, the image edge falls on half an output pixel when the size difference is odd:
+		// shift by half a pixel so each image pixel lands exactly on one output pixel (no blur).
+		if( ( int( viewport.width ) - imageWidth ) % 2 != 0 )
+			place.offset.x = 0.5f / float( viewport.width );
+		if( ( int( viewport.height ) - imageHeight ) % 2 != 0 )
+			place.offset.y = 0.5f / float( viewport.height );
+		break;
+	default:
+		place.scale = ImageScale( imageWidth, imageHeight, viewport, false );
+		break;
+	}
+	return place;
+}
+
 void Slideshow::Draw()
 {
-	Scale fitA  = ImageScale( current.Width(), current.Height(), currentViewport, false );
-	Scale fitB  = ImageScale( next.Width(), next.Height(), currentViewport, false );
+	Placement placeA = PlaceImage( current.Width(), current.Height(), currentViewport, fitMode );
+	Placement placeB = PlaceImage( next.Width(), next.Height(), currentViewport, fitMode );
 	Scale fillA = ImageScale( current.Width(), current.Height(), currentViewport, true );
 	Scale fillB = ImageScale( next.Width(), next.Height(), currentViewport, true );
 
@@ -533,8 +588,10 @@ void Slideshow::Draw()
 	glUniform1i( shader.FindUniform( "imageB" ), 1 );
 	glUniform1i( shader.FindUniform( "thumbA" ), 2 );
 	glUniform1i( shader.FindUniform( "thumbB" ), 3 );
-	glUniform2f( shader.FindUniform( "fitScaleA" ), fitA.x, fitA.y );
-	glUniform2f( shader.FindUniform( "fitScaleB" ), fitB.x, fitB.y );
+	glUniform2f( shader.FindUniform( "imageScaleA" ), placeA.scale.x, placeA.scale.y );
+	glUniform2f( shader.FindUniform( "imageScaleB" ), placeB.scale.x, placeB.scale.y );
+	glUniform2f( shader.FindUniform( "imageOffsetA" ), placeA.offset.x, placeA.offset.y );
+	glUniform2f( shader.FindUniform( "imageOffsetB" ), placeB.offset.x, placeB.offset.y );
 	glUniform2f( shader.FindUniform( "fillScaleA" ), fillA.x, fillA.y );
 	glUniform2f( shader.FindUniform( "fillScaleB" ), fillB.x, fillB.y );
 	glUniform1i( shader.FindUniform( "hasA" ), current.IsEmpty() ? 0 : 1 );
@@ -621,6 +678,12 @@ FFResult Slideshow::SetFloatParameter( unsigned int index, float value )
 		}
 		return FF_SUCCESS;
 	}
+	case PI_FIT:
+	{
+		int mode = int( value + 0.5f );
+		fitMode  = ( mode < FIT_FIT || mode > FIT_ORIGINAL ) ? FIT_FIT : mode;
+		return FF_SUCCESS;
+	}
 	case PI_BLUR:
 		blurAmount = std::min( 1.0f, std::max( 0.0f, value ) );
 		return FF_SUCCESS;
@@ -655,6 +718,8 @@ float Slideshow::GetFloatParameter( unsigned int index )
 		return slideSeconds;
 	case PI_BACKGROUND:
 		return float( backgroundMode );
+	case PI_FIT:
+		return float( fitMode );
 	case PI_BLUR:
 		return blurAmount;
 	case PI_BG_BRIGHTNESS:

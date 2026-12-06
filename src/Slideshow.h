@@ -72,6 +72,9 @@ private:
 	float blurAmount           = 0.5f;
 	float backgroundBrightness = 0.6f;
 
+	// Framing of the image in the output ("Ajuste")
+	int fitMode = 0;// FitMode
+
 	// Folder contents (UTF-8 paths, natural order)
 	std::vector< std::string > files;
 	bool folderDirty = false;
