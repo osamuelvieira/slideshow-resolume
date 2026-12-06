@@ -29,6 +29,20 @@ void GpuImage::Begin( std::unique_ptr< DecodedImage > image, int newIndex )
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+
+	// The thumbnail is tiny (<= 256 px, ~256 KB): upload it at once, with mipmaps for the blur.
+	if( thumbnail == 0 )
+		glGenTextures( 1, &thumbnail );
+	Scoped2DTextureBinding thumbBinding( thumbnail );
+	glPixelStorei( GL_UNPACK_ALIGNMENT, 1 );
+	glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, pending->thumbWidth, pending->thumbHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+	              pending->thumbPixels.data() );
+	glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
+	glGenerateMipmap( GL_TEXTURE_2D );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
 }
 
 bool GpuImage::Step( size_t maxBytes )
@@ -64,7 +78,10 @@ void GpuImage::Release()
 {
 	if( texture != 0 )
 		glDeleteTextures( 1, &texture );
+	if( thumbnail != 0 )
+		glDeleteTextures( 1, &thumbnail );
 	texture      = 0;
+	thumbnail    = 0;
 	width        = 0;
 	height       = 0;
 	index        = -1;
@@ -76,6 +93,7 @@ void GpuImage::Release()
 void GpuImage::Swap( GpuImage& other )
 {
 	std::swap( texture, other.texture );
+	std::swap( thumbnail, other.thumbnail );
 	std::swap( width, other.width );
 	std::swap( height, other.height );
 	std::swap( index, other.index );

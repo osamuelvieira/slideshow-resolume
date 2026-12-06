@@ -14,9 +14,15 @@ struct DecodedImage
 	int width  = 0;
 	int height = 0;
 	std::vector< uint8_t > pixels;
+	// Small copy (longest side <= THUMBNAIL_SIZE) used for the blurred background.
+	int thumbWidth  = 0;
+	int thumbHeight = 0;
+	std::vector< uint8_t > thumbPixels;
 	bool ok = false;
 	std::string error;
 };
+
+static const int THUMBNAIL_SIZE = 256;
 
 // Decodes images on a background thread so that the render thread never blocks on disk
 // access or PNG/JPG decoding (a 6144x1536 image can take ~100+ ms to decode).

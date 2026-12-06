@@ -1,5 +1,41 @@
 #include "ImageLoader.h"
 #include <stb_image.h>
+#include <algorithm>
+
+// Box-filter downscale of RGBA pixels so the longest side is at most THUMBNAIL_SIZE.
+// Runs on the worker thread, so the render thread never pays for it.
+static void MakeThumbnail( DecodedImage& image )
+{
+	int w = image.width, h = image.height;
+	float factor = std::max( 1.0f, float( std::max( w, h ) ) / float( THUMBNAIL_SIZE ) );
+	int tw = std::max( 1, int( w / factor + 0.5f ) );
+	int th = std::max( 1, int( h / factor + 0.5f ) );
+
+	image.thumbWidth  = tw;
+	image.thumbHeight = th;
+	image.thumbPixels.assign( size_t( tw ) * th * 4, 0 );
+
+	for( int ty = 0; ty < th; ++ty )
+	{
+		int y0 = ty * h / th, y1 = std::max( y0 + 1, ( ty + 1 ) * h / th );
+		for( int tx = 0; tx < tw; ++tx )
+		{
+			int x0 = tx * w / tw, x1 = std::max( x0 + 1, ( tx + 1 ) * w / tw );
+			uint32_t sum[ 4 ] = { 0, 0, 0, 0 };
+			for( int y = y0; y < y1; ++y )
+			{
+				const uint8_t* row = image.pixels.data() + ( size_t( y ) * w + x0 ) * 4;
+				for( int x = x0; x < x1; ++x, row += 4 )
+					for( int c = 0; c < 4; ++c )
+						sum[ c ] += row[ c ];
+			}
+			uint32_t count = uint32_t( ( y1 - y0 ) * ( x1 - x0 ) );
+			uint8_t* out   = image.thumbPixels.data() + ( size_t( ty ) * tw + tx ) * 4;
+			for( int c = 0; c < 4; ++c )
+				out[ c ] = uint8_t( sum[ c ] / count );
+		}
+	}
+}
 
 ImageLoader::ImageLoader()
 {
@@ -93,6 +129,7 @@ std::unique_ptr< DecodedImage > ImageLoader::Decode( const std::string& path, in
 	image->height = h;
 	image->pixels.assign( data, data + static_cast< size_t >( w ) * h * 4 );
 	stbi_image_free( data );
+	MakeThumbnail( *image );
 	image->ok = true;
 	return image;
 }

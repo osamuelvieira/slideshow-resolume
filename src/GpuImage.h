@@ -28,6 +28,7 @@ public:
 	// Keeps the image visible but no longer tied to a position in the folder list.
 	void ForgetIndex() { index = -1; }
 	GLuint Texture() const { return texture; }
+	GLuint Thumbnail() const { return thumbnail; }// small copy for the blurred background
 	int Width() const { return width; }
 	int Height() const { return height; }
 	int Index() const { return index; }// position in the folder list, -1 if none
@@ -35,7 +36,8 @@ public:
 	void Swap( GpuImage& other );
 
 private:
-	GLuint texture = 0;
+	GLuint texture   = 0;
+	GLuint thumbnail = 0;
 	int width      = 0;
 	int height     = 0;
 	int index      = -1;
