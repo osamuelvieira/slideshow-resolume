@@ -172,6 +172,17 @@ Custo medido (Mac, saída 6144×1536, arte 16:9, ou seja, 56% do canvas é fundo
 ≈ 7 ms com Preto e ≈ 11 ms com Desfocado, incluindo o `glFinish` do teste. Com arte que ocupa o
 canvas inteiro, o desfoque não custa nada.
 
+## Arte sem pasta (miniatura do clipe)
+
+O FFGL não permite que o plugin entregue um ícone ou miniatura ao Resolume: a miniatura do clipe
+é tirada do que o plugin desenha logo que o clipe é criado, quando ainda não há pasta. Por isso,
+com **Pasta** vazia, o shader desenha uma arte própria (`placeholderArt`): fundo escuro, três
+fotos empilhadas com uma paisagem e "SLIDESHOW" numa fonte de pixels 5×7 guardada no próprio
+shader. É toda procedural: nenhuma textura, nenhum arquivo, mesmo custo em qualquer resolução, e
+mantém a proporção (unidades quadradas centradas na saída). Com uma pasta escolhida, o ramo da
+arte nunca roda e a saída é exatamente a de antes. Depois de escolher a pasta, *Thumbnail →
+Update* no clipe troca a miniatura pela imagem no ar.
+
 ## Memória
 
 - GPU: até 2 imagens (current + next), cada uma com sua miniatura (~256 KB). Uma imagem 6144×1536 RGBA ocupa ≈ 38 MB, então o total

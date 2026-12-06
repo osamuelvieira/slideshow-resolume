@@ -24,10 +24,13 @@ Ele foi feito para substituir o Autopilot nos avisos de antes do culto:
 
 1. Coloque as imagens numa pasta qualquer, onde preferir. A ordem segue o nome do arquivo:
    `01_boas-vindas.png`, `02_agenda.jpg`… (`2_` vem antes de `10_`).
-2. Arraste **Slideshow** para um slot de uma **layer dedicada**.
+2. Arraste **Slideshow** para um slot de uma **layer dedicada**. Enquanto não há pasta escolhida,
+   o clipe mostra a arte do Slideshow (fotos empilhadas e o nome), que vira a miniatura do clipe.
 3. Clique em **Escolher pasta** e selecione a pasta na janela do sistema. Outra opção é colar o
    caminho da pasta no campo **Pasta**.
 4. Dispare o clipe. Agora você pode trocar de aba à vontade: o slideshow continua rodando.
+5. Opcional: para a miniatura mostrar uma das suas imagens, com ela no ar clique com o botão
+   direito no clipe → **Thumbnail** → **Update**.
 
 Mudou as imagens da pasta com o slideshow no ar? Clique em **Atualizar**: imagens novas,
 apagadas ou substituídas entram no slideshow sem cortar a imagem que está no ar. Se a pasta
@@ -35,7 +38,7 @@ ficar vazia, a última imagem continua no telão.
 
 | Parâmetro | O que faz |
 |---|---|
-| **Pasta** | Caminho da pasta de imagens (fica salvo na composição). O nome do parâmetro mostra quantas imagens ela tem: "Pasta (8 imagens)". Apague o texto para desligar o slideshow |
+| **Pasta** | Caminho da pasta de imagens (fica salvo na composição). O nome do parâmetro mostra quantas imagens ela tem: "Pasta (8 imagens)". Apague o texto para desligar o slideshow (volta a arte do Slideshow) |
 | **Escolher pasta** | Abre a janela de pastas do sistema. O Resolume continua rodando enquanto ela está aberta |
 | **Atualizar** | Relê as imagens da pasta sem cortar a imagem no ar (o plugin não fica vigiando a pasta: só relê quando você aperta) |
 | **Tempo (s)** | Quanto tempo cada imagem fica no ar (1–120 s, padrão 12) |
