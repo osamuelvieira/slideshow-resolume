@@ -120,7 +120,7 @@ plugin desenha ao criar o clipe, quando ainda não há pasta, por isso saía pre
 - [x] Arte procedural no shader (sem textura nem arquivo); com uma pasta escolhida, nada muda na saída
 - [x] Guia: com uma imagem no ar, *Thumbnail* → *Update* troca a miniatura por ela (testado no Mac)
 - [x] Testado no `render_test` (1280×720, 6144×1536 e retrato 1080×1920)
-- [ ] 🧪 Testar no Resolume (Mac): clipe novo nasce com a arte na miniatura
+- [x] Testado no Resolume (Mac): clipe novo nasce com a arte na miniatura
 
 ---
 
