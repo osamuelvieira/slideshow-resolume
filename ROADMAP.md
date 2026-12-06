@@ -14,7 +14,7 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 | v0.5.0 | Pasta escolhida livremente (janela de pastas do sistema), sem diretório padrão | ✅ |
 | v0.6.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) e contagem regressiva | ✅ |
 | v0.7.0 | Enquadramento (Fit, Fill, Stretch, Original) | ✅ |
-| v0.8.0 | Tipos de transição | ⬜ |
+| v0.8.0 | Tipos de transição | ✅ |
 | v0.9.0 | Gestão da pasta (recarga automática, ordem aleatória, loop) | ⬜ |
 | v0.10.0 | Duração por imagem pelo nome do arquivo | ⬜ |
 | v1.0.0 | Pronto para produção | ⬜ |
@@ -90,18 +90,22 @@ próprio sistema.
 - [x] Testado no `render_test` (os 4 modos; 6144×1536 com fundo desfocado)
 - [x] Testado no Resolume (Mac): menu Ajuste e os quatro modos
 
+### v0.8.0: Tipos de transição
+- [x] Parâmetro **Tipo transicao**: `Crossfade`, `Corte`, `Fade pelo preto`, `Empurrar (Push)`, `Cortina (Wipe)`
+- [x] Push e Wipe no sentido contrário ao apertar **Anterior**
+- [x] Com `Corte`, o parâmetro Transicao (s) fica escondido
+- [x] Testado no `render_test` (os 5 tipos, Anterior com Push; 6144×1536 com fundo desfocado)
+- [ ] 🧪 Testar no Resolume (Mac): menu, os cinco tipos e Transicao (s) sumindo com Corte
+
 ---
 
 ## 🔨 Em andamento
 
-Nada no momento. Próximo: v0.8.0.
+Nada no momento. Próximo: v0.9.0.
 
 ---
 
 ## ⬜ A fazer
-
-### v0.8.0: Tipos de transição
-- [ ] Crossfade, Corte, Fade pelo preto, Push horizontal, Wipe
 
 ### v0.9.0: Gestão da pasta
 - [ ] Recarga automática quando a pasta muda, sem cortar a imagem no ar

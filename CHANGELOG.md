@@ -5,6 +5,20 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.8.0] - 2026-12-06
+
+Tipos de transição.
+
+### Adicionado
+- Parâmetro **Tipo transicao**: como uma imagem vira a outra.
+  - `Crossfade` (padrão, igual às versões anteriores)
+  - `Corte`: troca seca (o parâmetro **Transicao (s)** some do painel)
+  - `Fade pelo preto`: a imagem atual escurece até o preto e a próxima clareia a partir dele
+  - `Empurrar (Push)`: a próxima imagem entra pela direita e empurra a atual para fora
+  - `Cortina (Wipe)`: uma borda suave atravessa a tela da esquerda para a direita
+- Com **Anterior**, Push e Wipe vão no sentido contrário (a imagem volta pela esquerda).
+- Por ser um parâmetro novo, aparece no fim do painel, depois de **Ajuste**.
+
 ## [0.7.0] - 2026-12-06
 
 Enquadramento.
