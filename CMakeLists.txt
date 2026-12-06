@@ -98,3 +98,12 @@ if(SLIDESHOW_BUILD_TESTS)
     endif()
     add_test(NAME slideshow_tests COMMAND slideshow_tests)
 endif()
+
+# Headless render test (macOS only): see tests/render/RenderTest.mm
+if(SLIDESHOW_BUILD_TESTS AND APPLE)
+    add_executable(render_test tests/render/RenderTest.mm)
+    target_include_directories(render_test PRIVATE ${FFGL_DIR}/source/lib)
+    target_compile_options(render_test PRIVATE -Wno-deprecated-declarations)
+    target_link_libraries(render_test PRIVATE "-framework OpenGL")
+    add_dependencies(render_test Slideshow)
+endif()
