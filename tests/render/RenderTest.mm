@@ -12,7 +12,7 @@
 //
 // The folder is set in the plugin's "Pasta" parameter.
 //
-// RENDER_TEST_ACOES="1.5:proxima,2:pausar,4:pausar,5:anterior,6:reiniciar" presses those
+// RENDER_TEST_ACOES="1.5:proxima,2:pausar,4:pausar,5:anterior,6:reiniciar,7:atualizar" presses those
 // buttons at those times (seconds). Each printed line also shows the "Proxima em" text.
 // Settings can change too: "nome", "aleatoria" (Ordem), "loop" and "semloop" (Loop).
 //
@@ -34,6 +34,7 @@
 enum : unsigned
 {
 	PI_FOLDER             = 0,
+	PI_REFRESH            = 2,
 	PI_SLIDE_SECONDS      = 3,
 	PI_TRANSITION_SECONDS = 4,
 	PI_BACKGROUND         = 5,
@@ -73,7 +74,8 @@ static std::vector< Action > ParseActions( const char* text )
 			continue;
 		std::string name = item.substr( colon + 1 );
 		unsigned param   = name == "anterior" ? PI_PREVIOUS : name == "proxima" ? PI_NEXT : name == "pausar" ? PI_PAUSE
-		                                                    : name == "reiniciar" ? PI_RESTART : 0u;
+		                                                    : name == "reiniciar" ? PI_RESTART
+		                                                    : name == "atualizar" ? PI_REFRESH : 0u;
 		float value      = -1.0f;
 		if( name == "nome" || name == "aleatoria" )
 		{
