@@ -5,11 +5,10 @@
 ```
  Resolume (thread de render)                         Thread de fundo
  ─────────────────────────────────────────────       ─────────────────────
- Pasta (texto) / Escolher pasta → folderDirty
+ Pasta (texto) / Escolher pasta → folderDirty;  Atualizar → refreshRequested
  ProcessOpenGL (a cada quadro):
    1. folderDirty? → ScanImageFolder → ResetPlayback
-      pasta mudou? ◄──────────────────────────────────── FolderWatcher (relê a cada 1 s)
-        → ApplyFolderChange (imagem no ar continua)
+      refreshRequested? → ScanImageFolder → ApplyFolderChange (imagem no ar continua)
    2. ReceiveDecodedImage ◄──────────────────────────── ImageLoader (stb_image)
         ok → next.Begin(imagem)                          decodifica PNG/JPG → RGBA
         erro → loga, pula para a seguinte
@@ -27,7 +26,6 @@
 | `src/ImageLoader.*` | Thread que decodifica imagens e gera a miniatura. Só a requisição mais recente importa |
 | `src/GpuImage.*` | Textura da imagem (enviada em blocos ao longo de vários quadros) + textura da miniatura |
 | `src/FolderScanner.*` | Lista as imagens da pasta (com tamanho e data) em ordem natural e ignora arquivos ocultos |
-| `src/FolderWatcher.*` | Thread que relê a pasta a cada 1 s e avisa quando as imagens mudam |
 | `src/Playlist.*` | Funções puras da ordem aleatória (volta nova, mesclagem com a pasta) |
 | `src/FolderPicker*` | Janela de pastas nativa (Windows: IFileOpenDialog, macOS: NSOpenPanel), sem bloquear |
 | `src/StbImage.cpp` | Implementação do stb_image (PNG, JPG, BMP, TGA; caminhos UTF-8 no Windows) |
@@ -50,22 +48,23 @@ A API FFGL só tem seletor de **arquivo**, não de pasta. Por isso:
   (`SetParamDisplayName`).
 - Não existe diretório padrão: sem pasta, o slideshow fica desligado.
 
-## Recarga automática
+## Atualizar (releitura da pasta)
 
-- `FolderWatcher` relê a pasta numa thread própria a cada 1 s (acesso a disco pode ser lento no
-  Windows, com antivírus ou unidade de rede). Cada arquivo é comparado por caminho, tamanho e data.
-- Uma mudança só é entregue depois de **duas leituras iguais seguidas**, ou seja, um arquivo ainda
-  sendo copiado (tamanho ou data mudando) não entra pela metade. A detecção leva cerca de 2 s.
-- `ApplyFolderChange` monta a playlist nova e `ReplacePlaylist` reencontra **pelo caminho** a
+O plugin **não vigia a pasta**: a v0.9.0 tinha uma thread que relia a pasta a cada segundo, mas
+ela foi removida na v0.9.1 para manter o plugin o mais simples possível durante o culto (custo
+medido era ≈ 80 µs por leitura de 30 arquivos, mas é uma thread e um caso de arquivo em cópia a
+menos). A pasta só é lida ao escolhê-la e ao apertar **Atualizar**.
+
+- **Atualizar** lê a pasta na thread de render (é rápido e só acontece no clique) e chama
+  `ApplyFolderChange`, que monta a playlist nova; `ReplacePlaylist` reencontra **pelo caminho** a
   imagem no ar, a que está carregada em `next`, a que está decodificando e a desejada:
   - a imagem no ar nunca sai do ar: se o arquivo foi apagado, ela termina o seu tempo
     (`Index() == -1`, a posição some de "Proxima em") e o show segue com a imagem que vinha depois;
   - uma imagem já carregada (ou em decodificação) cujo arquivo foi **substituído** (tamanho ou
-    data diferentes) é descartada e lida de novo;
+    data diferentes, `ImageFile`) é descartada e lida de novo;
   - durante uma transição, as duas imagens continuam; o que vem depois é decidido no fim dela;
   - pasta vazia: a última imagem fica no ar, "Proxima em" mostra `sem imagens`.
-- **Atualizar** faz a mesma releitura na hora (na thread de render, como a escolha de pasta) e não
-  recomeça mais da primeira imagem. Para isso existe **Reiniciar**.
+- Atualizar não recomeça da primeira imagem; para isso existe **Reiniciar**.
 
 ## Ordem e Loop
 
@@ -198,8 +197,8 @@ O Resolume salva os valores dos parâmetros **pelo nome**. Por isso:
 
 ## Testes
 
-- `ctest --test-dir build`: testes unitários do `FolderScanner` (ordenação e filtros), da
-  playlist aleatória e do `FolderWatcher` (cria e apaga arquivos numa pasta temporária).
+- `ctest --test-dir build`: testes unitários do `FolderScanner` (ordenação e filtros) e da
+  playlist aleatória.
 - `build/render_test` (só macOS): host FFGL fora da tela. Exemplo:
   ```bash
   python3 tests/render/make_images.py /tmp/lib/Avisos
@@ -217,5 +216,5 @@ O Resolume salva os valores dos parâmetros **pelo nome**. Por isso:
   ```
   Ordem e Loop também mudam no tempo: `nome`, `aleatoria`, `loop`, `semloop`
   (ex.: `RENDER_TEST_ACOES="1.5:semloop,4.5:loop,5.2:aleatoria"`).
-- Recarga automática: rodar o `render_test` e, em paralelo, criar/apagar arquivos na pasta
-  (ex.: `( sleep 3; cp nova.tga pasta/; sleep 4; rm pasta/02_verde.tga ) & ./build/render_test ...`).
+- Atualizar: rodar o `render_test`, criar/apagar arquivos na pasta em paralelo e apertar o botão
+  (ex.: `( sleep 1; rm pasta/01_vermelho.tga ) & RENDER_TEST_ACOES="5:atualizar" ./build/render_test ...`).

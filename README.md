@@ -29,16 +29,15 @@ Ele foi feito para substituir o Autopilot nos avisos de antes do culto:
    caminho da pasta no campo **Pasta**.
 4. Dispare o clipe. Agora você pode trocar de aba à vontade: o slideshow continua rodando.
 
-Pode mexer na pasta com o slideshow no ar: imagens novas, apagadas ou substituídas são
-percebidas sozinhas em cerca de 2 segundos, sem cortar a imagem que está no ar. Se a pasta ficar
-vazia, a última imagem continua no telão até chegarem imagens novas. Copie os arquivos já
-prontos para a pasta, em vez de salvá-los direto nela a partir do editor.
+Mudou as imagens da pasta com o slideshow no ar? Clique em **Atualizar**: imagens novas,
+apagadas ou substituídas entram no slideshow sem cortar a imagem que está no ar. Se a pasta
+ficar vazia, a última imagem continua no telão.
 
 | Parâmetro | O que faz |
 |---|---|
 | **Pasta** | Caminho da pasta de imagens (fica salvo na composição). O nome do parâmetro mostra quantas imagens ela tem: "Pasta (8 imagens)". Apague o texto para desligar o slideshow |
 | **Escolher pasta** | Abre a janela de pastas do sistema. O Resolume continua rodando enquanto ela está aberta |
-| **Atualizar** | Relê as imagens da pasta na hora, sem cortar a imagem no ar (a pasta já é relida sozinha a cada segundo) |
+| **Atualizar** | Relê as imagens da pasta sem cortar a imagem no ar (o plugin não fica vigiando a pasta: só relê quando você aperta) |
 | **Tempo (s)** | Quanto tempo cada imagem fica no ar (1–120 s, padrão 12) |
 | **Transicao (s)** | Duração da transição entre imagens (0–5 s, padrão 1; 0 = corte seco). Some do painel com Tipo transicao = Corte |
 | **Fundo** | O que aparece em volta de uma imagem que não ocupa o canvas inteiro: `Preto`, `Desfocado` (a própria imagem ampliada e desfocada) ou `Transparente` (mostra as layers de baixo) |
