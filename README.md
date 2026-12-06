@@ -45,12 +45,13 @@ Mudou as imagens da pasta com o Resolume aberto? Clique em **Atualizar**.
 | **Pausar** | Segura a imagem atual. Aperte de novo (o botão passa a se chamar "Continuar (pausado)") para seguir de onde parou |
 | **Reiniciar** | Volta à primeira imagem |
 | **Proxima em** | Só leitura: quanto falta para a próxima imagem e a posição na pasta, por exemplo `7 s (3/8)` |
+| **Ajuste** | Como a imagem ocupa a saída: `Inteira (Fit)` (padrão: inteira, com fundo em volta), `Preencher (Fill)` (cobre tudo e corta as sobras), `Esticar (Stretch)` (cobre tudo e distorce) ou `Original (1:1)` (tamanho real em pixels, centralizada) |
 
 Os botões podem ser mapeados no teclado, MIDI ou OSC pelo próprio Resolume (clique com o botão
 direito no parâmetro).
 
-Formatos: PNG, JPG, BMP e TGA. Imagens com outra proporção ficam centralizadas, inteiras, e o
-espaço que sobra segue o parâmetro **Fundo**. PNGs com transparência ficam sobre o fundo escolhido.
+Formatos: PNG, JPG, BMP e TGA. Imagens com outra proporção ficam centralizadas e enquadradas
+conforme o parâmetro **Ajuste**; o espaço que sobra segue o parâmetro **Fundo**. PNGs com transparência ficam sobre o fundo escolhido.
 Se um arquivo estiver corrompido, ele é pulado.
 
 ## Desenvolvimento

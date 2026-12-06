@@ -81,10 +81,25 @@ Existem dois slots: **current** (no ar) e **next** (a próxima imagem, carregand
   quadro e, quando muda (cerca de uma vez por segundo), o plugin dispara `FF_EVENT_FLAG_VALUE`
   para o Resolume reler. Edições no campo são ignoradas.
 
+## Ajuste (enquadramento)
+
+`PlaceImage` calcula, na CPU, a escala da imagem (fração da saída que ela ocupa em cada eixo) e
+um deslocamento do centro; o shader só aplica `p = (uv - 0.5 - offset) / escala + 0.5`.
+
+- **Inteira (Fit)**: escala ≤ 1 num eixo, imagem inteira (padrão).
+- **Preencher (Fill)**: escala ≥ 1 num eixo, cobre a saída e corta as sobras.
+- **Esticar (Stretch)**: escala 1 nos dois eixos.
+- **Original (1:1)**: escala = tamanho da imagem / tamanho da saída. Quando a diferença de
+  tamanho é ímpar, a borda cairia em meio pixel e a imagem sairia levemente borrada; o
+  deslocamento de meio pixel alinha cada pixel da imagem a um pixel da saída. Imagem maior que
+  a saída é cortada nas bordas.
+
+O fundo desfocado sempre usa a escala de Fill, qualquer que seja o Ajuste.
+
 ## Fundo (Preto / Desfocado / Transparente)
 
-Uma imagem com proporção diferente do canvas é desenhada inteira (fit). O que aparece em volta
-dela depende do parâmetro **Fundo**:
+Uma imagem que não ocupa o canvas inteiro (Ajuste Inteira ou Original) deixa espaço em volta.
+O que aparece ali depende do parâmetro **Fundo**:
 
 - **Desfocado**: a própria imagem ampliada para cobrir o canvas (fill), desfocada e escurecida
   (`Brilho fundo`). O desfoque usa a **miniatura** (até 256 px), gerada na thread de fundo, que vai
@@ -131,7 +146,7 @@ O Resolume salva os valores dos parâmetros **pelo nome**. Por isso:
   python3 tests/render/make_images.py /tmp/lib/Avisos
   ./build/render_test build/Slideshow.bundle/Contents/MacOS/Slideshow /tmp/lib/Avisos 1 0.2 4.3
   ```
-  Argumentos extras: `[largura] [altura] [fundo 0/1/2]`. Com `RENDER_TEST_SNAPSHOT=/tmp/q.ppm`,
+  Argumentos extras: `[largura] [altura] [fundo 0/1/2] [ajuste 0/1/2/3]`. Com `RENDER_TEST_SNAPSHOT=/tmp/q.ppm`,
   o último quadro é salvo (`sips -s format png /tmp/q.ppm --out /tmp/q.png` para abrir).
   O teste preenche o parâmetro Pasta com a pasta dada. Imprime a cor no centro e na borda a cada
   0,1 s e o pior quadro. Esperado: fade-in, troca a
