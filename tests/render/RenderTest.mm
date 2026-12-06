@@ -1,7 +1,11 @@
 // Headless FFGL host for macOS: loads the plugin, renders it offscreen and prints the colour
 // at the centre and left edge of the output over time, plus the slowest frame.
 //
-//   render_test <plugin binary> <image folder> [tempo=1] [transicao=0.2] [segundos=4.3] [largura=400] [altura=100]
+//   render_test <plugin binary> <image folder> [tempo=1] [transicao=0.2] [segundos=4.3] [largura=400] [altura=100] [fundo=0]
+//
+// fundo: 0 Preto, 1 Desfocado, 2 Transparente.
+// If RENDER_TEST_SNAPSHOT=<file.ppm> is set, the last frame is saved there (view/convert with
+// `sips -s format png file.ppm --out file.png` on macOS).
 //
 // The folder's parent is used as the plugin's library and the folder is selected in "Pasta".
 //
@@ -18,6 +22,7 @@
 #include <ffgl/FFGL.h>
 #include <filesystem>
 #include <string>
+#include <vector>
 #include "Library.h"
 
 // Must match ParamIndex in src/Slideshow.cpp.
@@ -27,6 +32,7 @@ enum : unsigned
 	PI_SLIDE_SECONDS      = 2,
 	PI_TRANSITION_SECONDS = 3,
 	PI_LIBRARY            = 4,
+	PI_BACKGROUND         = 5,
 };
 
 static FF_Main_FuncPtr pluginMain = nullptr;
@@ -66,6 +72,7 @@ int main( int argc, char** argv )
 	double seconds   = argc > 5 ? std::atof( argv[ 5 ] ) : 4.3;
 	const int W      = argc > 6 ? std::atoi( argv[ 6 ] ) : 400;
 	const int H      = argc > 7 ? std::atoi( argv[ 7 ] ) : 100;
+	float background = argc > 8 ? std::atof( argv[ 8 ] ) : 0.0f;
 
 	CGLPixelFormatAttribute attributes[] = { kCGLPFAOpenGLProfile, (CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core,
 		                                     kCGLPFAAccelerated, (CGLPixelFormatAttribute)0 };
@@ -110,6 +117,7 @@ int main( int argc, char** argv )
 
 	SetFloat( instance, PI_SLIDE_SECONDS, slide );
 	SetFloat( instance, PI_TRANSITION_SECONDS, transition );
+	SetFloat( instance, PI_BACKGROUND, background );
 	SetText( instance, PI_LIBRARY, libraryPath.c_str() );
 	SetFloat( instance, PI_FOLDER, FolderOptionValue( folderName ) );
 
@@ -139,10 +147,25 @@ int main( int argc, char** argv )
 			unsigned char centre[ 4 ], edge[ 4 ];
 			glReadPixels( W / 2, H / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, centre );
 			glReadPixels( 2, H / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, edge );
-			std::printf( "t=%.1f centro=(%3d,%3d,%3d) borda=(%3d,%3d,%3d)\n", t, centre[ 0 ], centre[ 1 ], centre[ 2 ],
-			             edge[ 0 ], edge[ 1 ], edge[ 2 ] );
+			std::printf( "t=%.1f centro=(%3d,%3d,%3d,%3d) borda=(%3d,%3d,%3d,%3d)\n", t, centre[ 0 ], centre[ 1 ], centre[ 2 ],
+			             centre[ 3 ], edge[ 0 ], edge[ 1 ], edge[ 2 ], edge[ 3 ] );
 		}
 		std::this_thread::sleep_for( std::chrono::milliseconds( 16 ) );
+	}
+
+	if( const char* snapshot = std::getenv( "RENDER_TEST_SNAPSHOT" ) )
+	{
+		std::vector< unsigned char > pixels( size_t( W ) * H * 4 );
+		glReadPixels( 0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data() );
+		if( FILE* f = std::fopen( snapshot, "wb" ) )
+		{
+			std::fprintf( f, "P6\n%d %d\n255\n", W, H );
+			for( int y = H - 1; y >= 0; --y )// GL rows are bottom-up
+				for( int x = 0; x < W; ++x )
+					std::fwrite( &pixels[ ( size_t( y ) * W + x ) * 4 ], 1, 3, f );
+			std::fclose( f );
+			std::printf( "quadro salvo em %s\n", snapshot );
+		}
 	}
 
 	Call( FF_DEINSTANTIATE_GL, nullptr, instance );
