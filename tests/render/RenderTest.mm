@@ -40,6 +40,7 @@ enum : unsigned
 	PI_RESTART            = 11,
 	PI_COUNTDOWN          = 12,
 	PI_FIT                = 13,
+	PI_TRANSITION_TYPE    = 14,
 };
 
 struct Action
@@ -106,7 +107,7 @@ int main( int argc, char** argv )
 {
 	if( argc < 3 )
 	{
-		std::printf( "uso: %s <plugin> <pasta> [tempo] [transicao] [segundos] [largura] [altura] [fundo] [ajuste]\n", argv[ 0 ] );
+		std::printf( "uso: %s <plugin> <pasta> [tempo] [transicao] [segundos] [largura] [altura] [fundo] [ajuste] [tipo transicao]\n", argv[ 0 ] );
 		return 2;
 	}
 	float slide      = argc > 3 ? std::atof( argv[ 3 ] ) : 1.0f;
@@ -116,6 +117,7 @@ int main( int argc, char** argv )
 	const int H      = argc > 7 ? std::atoi( argv[ 7 ] ) : 100;
 	float background = argc > 8 ? std::atof( argv[ 8 ] ) : 0.0f;
 	float fit        = argc > 9 ? std::atof( argv[ 9 ] ) : 0.0f;
+	float transType  = argc > 10 ? std::atof( argv[ 10 ] ) : 0.0f;
 
 	CGLPixelFormatAttribute attributes[] = { kCGLPFAOpenGLProfile, (CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core,
 		                                     kCGLPFAAccelerated, (CGLPixelFormatAttribute)0 };
@@ -156,6 +158,7 @@ int main( int argc, char** argv )
 	SetFloat( instance, PI_TRANSITION_SECONDS, transition );
 	SetFloat( instance, PI_BACKGROUND, background );
 	SetFloat( instance, PI_FIT, fit );
+	SetFloat( instance, PI_TRANSITION_TYPE, transType );
 	SetText( instance, PI_FOLDER, argv[ 2 ] );
 
 	std::vector< Action > actions = ParseActions( std::getenv( "RENDER_TEST_ACOES" ) );
