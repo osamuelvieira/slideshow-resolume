@@ -5,6 +5,19 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.7.0] - 2026-12-06
+
+Enquadramento.
+
+### Adicionado
+- Parâmetro **Ajuste**: como a imagem ocupa a saída.
+  - `Inteira (Fit)` (padrão, igual às versões anteriores): imagem inteira, com o **Fundo** em volta
+  - `Preencher (Fill)`: cobre a saída inteira e corta o que sobra
+  - `Esticar (Stretch)`: cobre a saída inteira, distorcendo a proporção
+  - `Original (1:1)`: tamanho real em pixels, centralizada e nítida (cada pixel da imagem cai
+    num pixel da saída); o que sobra segue o **Fundo**, o que excede é cortado
+- Por ser um parâmetro novo, aparece no fim do painel, depois de **Proxima em**.
+
 ## [0.6.0] - 2026-12-06
 
 Controles manuais e contagem regressiva.

@@ -13,7 +13,7 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 | v0.4.1 | Correção: dica no menu Pasta com a biblioteca vazia | ✅ |
 | v0.5.0 | Pasta escolhida livremente (janela de pastas do sistema), sem diretório padrão | ✅ |
 | v0.6.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) e contagem regressiva | ✅ |
-| v0.7.0 | Enquadramento (Fit, Fill, Stretch, Original) | ⬜ |
+| v0.7.0 | Enquadramento (Fit, Fill, Stretch, Original) | ✅ |
 | v0.8.0 | Tipos de transição | ⬜ |
 | v0.9.0 | Gestão da pasta (recarga automática, ordem aleatória, loop) | ⬜ |
 | v0.10.0 | Duração por imagem pelo nome do arquivo | ⬜ |
@@ -84,18 +84,21 @@ próprio sistema.
 - [x] Testado no `render_test` (botões roteirizados, 6144×1536)
 - [x] Testado no Resolume (Mac): botões, nome "Continuar (pausado)" e o campo Proxima em atualizando
 
+### v0.7.0: Enquadramento
+- [x] Parâmetro **Ajuste**: `Inteira (Fit)`, `Preencher (Fill)`, `Esticar (Stretch)`, `Original (1:1)`
+- [x] Original sem borrar: alinhado ao pixel mesmo com saída de tamanho ímpar
+- [x] Testado no `render_test` (os 4 modos; 6144×1536 com fundo desfocado)
+- [ ] 🧪 Testar no Resolume (Mac)
+
 ---
 
 ## 🔨 Em andamento
 
-Nada no momento. Próximo: v0.7.0.
+Nada no momento. Próximo: v0.8.0.
 
 ---
 
 ## ⬜ A fazer
-
-### v0.7.0: Enquadramento
-- [ ] Parâmetro **Ajuste**: `Fit` (inteira, com fundo), `Fill` (preenche e corta), `Stretch`, `Original (1:1)`
 
 ### v0.8.0: Tipos de transição
 - [ ] Crossfade, Corte, Fade pelo preto, Push horizontal, Wipe
