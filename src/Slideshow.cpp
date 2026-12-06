@@ -188,6 +188,16 @@ void Slideshow::UpdateBackgroundParamVisibility( bool raiseEvent )
 	SetParamVisibility( PI_BG_BRIGHTNESS, blurred, raiseEvent );
 }
 
+// Last two components of a path ("C:\\Users\\x\\Documents\\Slideshow" -> "Documents\\Slideshow").
+static std::string ShortPath( const std::string& path )
+{
+	size_t last = path.find_last_of( "/\\" );
+	if( last == std::string::npos || last == 0 )
+		return path;
+	size_t previous = path.find_last_of( "/\\", last - 1 );
+	return previous == std::string::npos ? path : path.substr( previous + 1 );
+}
+
 // Re-reads the library and rebuilds the "Pasta" option list.
 void Slideshow::RefreshLibrary( bool raiseEvent )
 {
@@ -198,7 +208,12 @@ void Slideshow::RefreshLibrary( bool raiseEvent )
 
 	folders = ListLibrary( libraryRoot );
 
-	std::vector< std::string > names  = { "(nenhuma)" };
+	// With an empty library the menu has a single entry, which Resolume shows as a button that
+	// does nothing: tell the operator where to put the folders instead.
+	std::string noneLabel = "(nenhuma)";
+	if( folders.empty() )
+		noneLabel = "Crie subpastas em " + ShortPath( libraryRoot ) + " e clique em Atualizar";
+	std::vector< std::string > names  = { noneLabel };
 	std::vector< float > values       = { NO_FOLDER_VALUE };
 	bool selectionFound               = selectedFolderValue == NO_FOLDER_VALUE;
 	for( const LibraryFolder& folder : folders )
