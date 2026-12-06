@@ -8,13 +8,15 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 |---|---|---|
 | v0.1.0 | Prova de conceito | ✅ |
 | v0.2.0 | Slideshow básico (pasta inteira, timer próprio, crossfade) | ✅ 🧪 Windows |
-| v0.3.0 | Seleção de pasta por lista (biblioteca) | ✅ |
+| v0.3.0 | Seleção de pasta por lista (biblioteca), substituída na v0.5.0 | ✅ |
 | v0.4.0 | Fundo desfocado para imagens que não ocupam o canvas | ✅ |
-| v0.5.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) | ⬜ |
-| v0.6.0 | Enquadramento (Fit, Fill, Stretch, Original) | ⬜ |
-| v0.7.0 | Tipos de transição | ⬜ |
-| v0.8.0 | Gestão da pasta (recarga automática, ordem aleatória, loop) | ⬜ |
-| v0.9.0 | Duração por imagem pelo nome do arquivo | ⬜ |
+| v0.4.1 | Correção: dica no menu Pasta com a biblioteca vazia | ✅ |
+| v0.5.0 | Pasta escolhida livremente (janela de pastas do sistema), sem diretório padrão | ✅ |
+| v0.6.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) | ⬜ |
+| v0.7.0 | Enquadramento (Fit, Fill, Stretch, Original) | ⬜ |
+| v0.8.0 | Tipos de transição | ⬜ |
+| v0.9.0 | Gestão da pasta (recarga automática, ordem aleatória, loop) | ⬜ |
+| v0.10.0 | Duração por imagem pelo nome do arquivo | ⬜ |
 | v1.0.0 | Pronto para produção | ⬜ |
 
 ---
@@ -47,7 +49,7 @@ as subpastas de uma pasta **biblioteca**.
 - [x] Parâmetro **Biblioteca**: caminho de outra pasta biblioteca (opcional)
 - [x] A seleção é guardada pelo nome da pasta, então continua certa se outras pastas forem criadas
 - [x] O seletor de imagem antigo ("Imagens") foi removido
-- [ ] 🧪 Confirmar no Resolume que o menu se atualiza ao vivo e que a pasta salva na composição é restaurada
+- Substituída pela v0.5.0: o usuário preferiu escolher qualquer pasta, sem diretório padrão.
 
 ### v0.4.0: Fundo desfocado
 Quando a imagem não ocupa 100% do canvas, o espaço que sobra pode ser preenchido por uma versão
@@ -56,36 +58,51 @@ ampliada e desfocada da própria imagem, em vez de barras pretas.
 - [x] **Desfoque**: intensidade do desfoque (só aparece com `Desfocado`)
 - [x] **Brilho fundo**: escurece o fundo para a arte se destacar (só aparece com `Desfocado`)
 - [x] Em qualquer resolução, e com custo baixo de GPU
-- [ ] 🧪 Confirmar no Resolume que Desfoque/Brilho fundo aparecem e somem conforme o Fundo
+- [x] Desfoque/Brilho fundo escondidos com Fundo = Preto (visto no Resolume 7.28.1, Mac)
+- [ ] 🧪 Confirmar que aparecem ao escolher Desfocado
+
+### v0.4.1: Correção
+- [x] Com a biblioteca vazia, o menu Pasta mostrava um botão que não fazia nada. Agora explica o que fazer.
+
+### v0.5.0: Pasta escolhida livremente
+A API de plugins do Resolume só tem seletor de arquivo. O plugin abre a janela de pastas do
+próprio sistema.
+- [x] **Pasta**: caminho da pasta (pode colar; salvo na composição)
+- [x] **Escolher pasta**: janela de pastas do sistema, sem travar o Resolume
+- [x] **Atualizar**: relê as imagens
+- [x] Contagem de imagens no nome do parâmetro: "Pasta (8 imagens)"
+- [x] Sem biblioteca nem diretório padrão
+- [ ] 🧪 Testar a janela no Mac e no Windows (abre na frente? o vídeo continua rodando?)
+- [ ] 🧪 Confirmar que o caminho escolhido aparece no campo e volta ao reabrir a composição
 
 ---
 
 ## 🔨 Em andamento
 
-Nada no momento. Próximo: v0.5.0.
+Nada no momento. Próximo: v0.6.0.
 
 ---
 
 ## ⬜ A fazer
 
-### v0.5.0: Controles manuais
+### v0.6.0: Controles manuais
 - [ ] Botões **Próxima** e **Anterior** (reiniciam o timer)
 - [ ] **Pausar**: segura a imagem atual
 - [ ] **Reiniciar**: volta à primeira imagem
 - [ ] Tudo mapeável em teclado/MIDI/OSC pelo próprio Resolume
 
-### v0.6.0: Enquadramento
+### v0.7.0: Enquadramento
 - [ ] Parâmetro **Ajuste**: `Fit` (inteira, com fundo), `Fill` (preenche e corta), `Stretch`, `Original (1:1)`
 
-### v0.7.0: Tipos de transição
+### v0.8.0: Tipos de transição
 - [ ] Crossfade, Corte, Fade pelo preto, Push horizontal, Wipe
 
-### v0.8.0: Gestão da pasta
+### v0.9.0: Gestão da pasta
 - [ ] Recarga automática quando a pasta muda, sem cortar a imagem no ar
 - [ ] Ordem: nome do arquivo / aleatória
 - [ ] Loop on/off (parar na última imagem)
 
-### v0.9.0: Duração por imagem
+### v0.10.0: Duração por imagem
 - [ ] Sufixo no nome do arquivo define o tempo daquela imagem: `03_aviso_20s.png` = 20 s
 
 ### v1.0.0: Pronto para produção

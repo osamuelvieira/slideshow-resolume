@@ -5,7 +5,7 @@
 ```
  Resolume (thread de render)                         Thread de fundo
  ─────────────────────────────────────────────       ─────────────────────
- Pasta / Atualizar / Biblioteca → RefreshLibrary → folderDirty
+ Pasta (texto) / Escolher pasta / Atualizar → folderDirty
  ProcessOpenGL (a cada quadro):
    1. folderDirty? → ScanImageFolder → ResetPlayback
    2. ReceiveDecodedImage ◄──────────────────────────── ImageLoader (stb_image)
@@ -25,23 +25,26 @@
 | `src/ImageLoader.*` | Thread que decodifica imagens e gera a miniatura. Só a requisição mais recente importa |
 | `src/GpuImage.*` | Textura da imagem (enviada em blocos ao longo de vários quadros) + textura da miniatura |
 | `src/FolderScanner.*` | Lista as imagens da pasta em ordem natural e ignora arquivos ocultos |
-| `src/Library.*` | Biblioteca: subpastas oferecidas no menu "Pasta", e a pasta Documentos do sistema |
+| `src/FolderPicker*` | Janela de pastas nativa (Windows: IFileOpenDialog, macOS: NSOpenPanel), sem bloquear |
 | `src/StbImage.cpp` | Implementação do stb_image (PNG, JPG, BMP, TGA; caminhos UTF-8 no Windows) |
 
-## Seleção de pasta (biblioteca)
+## Seleção de pasta
 
-A API FFGL só tem seletor de arquivo. Por isso, o plugin lista as subpastas de uma **biblioteca**
-(`Biblioteca`, ou `Documentos/Slideshow` quando vazio) num parâmetro de opções, **Pasta**.
+A API FFGL só tem seletor de **arquivo**, não de pasta. Por isso:
 
-- O valor de cada opção é um hash de 24 bits do nome da pasta (`FolderOptionValue`), nunca o
-  índice. Assim, uma composição salva continua apontando para a mesma pasta mesmo que outras
-  pastas sejam criadas ou apagadas.
-- A lista é refeita (`SetParamElements` + evento) quando a Biblioteca muda e quando se clica em
-  Atualizar.
-- Se o valor escolhido não existir na lista (pasta apagada, ou composição de outra máquina), ele
-  aparece como `"<nome> (nao encontrada)"`, para o valor do host sempre corresponder a uma opção.
-- A biblioteca padrão é criada automaticamente. No Windows, a pasta Documentos vem de
-  `SHGetKnownFolderPath`, o que respeita o redirecionamento para o OneDrive.
+- **Pasta** é um parâmetro de texto com o caminho completo da pasta. Fica salvo na composição, e o
+  caminho pode ser colado (aspas e espaços nas pontas são removidos).
+- **Escolher pasta** abre a janela de pastas **do próprio sistema** (`FolderPicker`):
+  - Windows: `IFileOpenDialog` com `FOS_PICKFOLDERS`, numa thread própria (COM STA) e sem janela
+    dona, para não desabilitar a janela do Resolume;
+  - macOS: `NSOpenPanel` com `beginWithCompletionHandler` na main queue, que não bloqueia.
+  - O resultado fica num estado compartilhado (`shared_ptr`, porque a janela pode viver mais
+    que a instância do plugin). `PollFolderPicker()` o recolhe a cada quadro e quando o host lê
+    os parâmetros, aplica a pasta e dispara `FF_EVENT_FLAG_VALUE` para o Resolume mostrar e
+    salvar o novo caminho.
+- Depois de ler a pasta, o nome de exibição do parâmetro vira "Pasta (N imagens)"
+  (`SetParamDisplayName`).
+- Não existe diretório padrão: sem pasta, o slideshow fica desligado.
 
 ## Linha do tempo
 
@@ -111,6 +114,6 @@ O Resolume salva os valores dos parâmetros **pelo nome**. Por isso:
   ```
   Argumentos extras: `[largura] [altura] [fundo 0/1/2]`. Com `RENDER_TEST_SNAPSHOT=/tmp/q.ppm`,
   o último quadro é salvo (`sips -s format png /tmp/q.ppm --out /tmp/q.png` para abrir).
-  O teste usa a pasta-mãe como Biblioteca e seleciona a pasta no menu. Imprime a cor no centro e
-  na borda a cada 0,1 s e o pior quadro. Esperado: fade-in, troca a
+  O teste preenche o parâmetro Pasta com a pasta dada. Imprime a cor no centro e na borda a cada
+  0,1 s e o pior quadro. Esperado: fade-in, troca a
   cada 1 s, `02b_quebrada.png` pulada, quadrado azul com barras pretas (fit), volta ao vermelho.

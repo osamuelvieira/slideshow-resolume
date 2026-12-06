@@ -22,28 +22,22 @@ Ele foi feito para substituir o Autopilot nos avisos de antes do culto:
 
 ## Uso rápido
 
-1. Na pasta **`Documentos\Slideshow`**, crie uma subpasta para cada slideshow e coloque as imagens
-   dentro dela. A pasta `Slideshow` é criada automaticamente na primeira vez que o plugin carrega.
-   ```
-   Documentos\Slideshow\
-     Domingo manha\   01_boas-vindas.png  02_agenda.jpg  10_ofertas.png
-     Santa Ceia\      ...
-   ```
-   A ordem segue o nome do arquivo (`2_` vem antes de `10_`).
+1. Coloque as imagens numa pasta qualquer, onde preferir. A ordem segue o nome do arquivo:
+   `01_boas-vindas.png`, `02_agenda.jpg`… (`2_` vem antes de `10_`).
 2. Arraste **Slideshow** para um slot de uma **layer dedicada**.
-3. No menu **Pasta**, escolha a subpasta. Ao lado do nome aparece quantas imagens ela tem.
+3. Clique em **Escolher pasta** e selecione a pasta na janela do sistema. Outra opção é colar o
+   caminho da pasta no campo **Pasta**.
 4. Dispare o clipe. Agora você pode trocar de aba à vontade: o slideshow continua rodando.
 
-Criou uma pasta nova ou mudou as imagens com o Resolume aberto? Clique em **Atualizar**.
-Com a biblioteca vazia, o menu **Pasta** mostra onde criar as subpastas.
+Mudou as imagens da pasta com o Resolume aberto? Clique em **Atualizar**.
 
 | Parâmetro | O que faz |
 |---|---|
-| **Pasta** | Qual subpasta da biblioteca exibir. `(nenhuma)` desliga o slideshow |
-| **Atualizar** | Relê a lista de pastas e as imagens da pasta escolhida (recomeça da primeira) |
+| **Pasta** | Caminho da pasta de imagens (fica salvo na composição). O nome do parâmetro mostra quantas imagens ela tem: "Pasta (8 imagens)". Apague o texto para desligar o slideshow |
+| **Escolher pasta** | Abre a janela de pastas do sistema. O Resolume continua rodando enquanto ela está aberta |
+| **Atualizar** | Relê as imagens da pasta (recomeça da primeira) |
 | **Tempo (s)** | Quanto tempo cada imagem fica no ar (1–120 s, padrão 12) |
 | **Transicao (s)** | Duração do crossfade entre imagens (0–5 s, padrão 1; 0 = corte seco) |
-| **Biblioteca** | Opcional: caminho de outra pasta biblioteca. Vazio = `Documentos\Slideshow` |
 | **Fundo** | O que aparece em volta de uma imagem que não ocupa o canvas inteiro: `Preto`, `Desfocado` (a própria imagem ampliada e desfocada) ou `Transparente` (mostra as layers de baixo) |
 | **Desfoque** | Intensidade do desfoque (só com Fundo = Desfocado) |
 | **Brilho fundo** | Escurece o fundo desfocado para a arte se destacar (só com Fundo = Desfocado) |

@@ -5,6 +5,24 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.5.0] - 2026-12-06
+
+Pasta escolhida livremente.
+
+### Adicionado
+- Botão **Escolher pasta**: abre a janela de pastas do próprio sistema (Explorer/Finder) para
+  escolher **qualquer** pasta. O Resolume continua rodando enquanto a janela está aberta.
+- O parâmetro **Pasta** agora é o caminho da pasta. Dá para colar um caminho, inclusive entre
+  aspas, e ele fica salvo na composição.
+- O nome do parâmetro mostra quantas imagens a pasta tem: "Pasta (8 imagens)".
+
+### Removido
+- Biblioteca e diretório padrão (`Documentos/Slideshow`), o menu de subpastas e o parâmetro
+  **Biblioteca**.
+
+### Atenção
+- Composições salvas com as versões de teste anteriores precisam escolher a pasta de novo.
+
 ## [0.4.1] - 2026-12-06
 
 ### Corrigido
