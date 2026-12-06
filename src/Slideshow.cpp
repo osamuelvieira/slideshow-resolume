@@ -116,8 +116,82 @@ uniform float transitionDir;// +1 or -1
 uniform int backgroundMode;// 0 black, 1 blurred, 2 transparent
 uniform float blurAmount;  // 0..1
 uniform float bgBrightness;// 0..1
+uniform int placeholder;   // 1 = no folder chosen: draw the plugin's own art
+uniform vec2 outputSize;   // in pixels
 in vec2 uv;
 out vec4 fragColor;
+
+// ---- Art shown while no folder is chosen. Resolume takes the clip thumbnail from the first
+// frames of a new clip, so this is what identifies the clip in the deck instead of black.
+
+float roundBox( vec2 p, vec2 halfSize, float radius )// signed distance, < 0 inside
+{
+	vec2 q = abs( p ) - halfSize + radius;
+	return length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) - radius;
+}
+
+// 5x7 pixel font, one int per row (top row first, leftmost pixel = bit 4): S L I D E H O W.
+const int glyphRows[ 56 ] = int[](
+	15, 16, 16, 14, 1, 1, 30,     // S
+	16, 16, 16, 16, 16, 16, 31,   // L
+	14, 4, 4, 4, 4, 4, 14,        // I
+	30, 17, 17, 17, 17, 17, 30,   // D
+	31, 16, 16, 30, 16, 16, 31,   // E
+	17, 17, 17, 31, 17, 17, 17,   // H
+	14, 17, 17, 17, 17, 17, 14,   // O
+	17, 17, 17, 21, 21, 21, 10 ); // W
+const int title[ 9 ] = int[]( 0, 1, 2, 3, 4, 0, 5, 6, 7 );// "SLIDESHOW"
+
+// 1 where `p` (in cells, origin at the bottom left of the text) falls on a lit pixel.
+float titlePixel( vec2 p )
+{
+	if( p.x < 0.0 || p.y < 0.0 || p.x >= 53.0 || p.y >= 7.0 )
+		return 0.0;
+	int column = int( p.x );
+	int letter = column / 6;
+	int x      = column - letter * 6;
+	if( x > 4 )
+		return 0.0;// gap between letters
+	int row = 6 - int( p.y );
+	return float( ( glyphRows[ title[ letter ] * 7 + row ] >> ( 4 - x ) ) & 1 );
+}
+
+vec4 placeholderArt( vec2 pos )
+{
+	// Square units centred on the output, so the art keeps its shape at any aspect ratio.
+	float aspect = outputSize.x / max( outputSize.y, 1.0 );
+	vec2 p       = ( pos - 0.5 ) * vec2( aspect, 1.0 ) / min( aspect, 1.0 );
+	float px     = max( fwidth( p.x ), 1e-5 );
+	#define COVER( d ) clamp( 0.5 - ( d ) / px, 0.0, 1.0 )
+
+	vec3 c = mix( vec3( 0.035, 0.04, 0.06 ), vec3( 0.10, 0.12, 0.18 ), pos.y );
+	c *= 1.0 - 0.35 * clamp( length( p ) - 0.3, 0.0, 1.0 );// vignette
+
+	// Three stacked photos; the front one shows a small landscape.
+	vec2 centre   = vec2( -0.045, 0.09 );// the stack as a whole is centred
+	vec2 halfSize = vec2( 0.25, 0.165 );
+	float radius  = 0.025;
+	c = mix( c, vec3( 0.20, 0.23, 0.31 ), COVER( roundBox( p - centre - vec2( 0.09, 0.08 ), halfSize, radius ) ) );
+	c = mix( c, vec3( 0.36, 0.40, 0.52 ), COVER( roundBox( p - centre - vec2( 0.045, 0.04 ), halfSize, radius ) ) );
+	c = mix( c, vec3( 0.93, 0.94, 0.96 ), COVER( roundBox( p - centre, halfSize, radius ) ) );
+
+	vec2 q       = p - centre;
+	float border = 0.018;
+	float inner  = roundBox( q, halfSize - border, radius * 0.5 );
+	float h      = clamp( q.y / ( halfSize.y - border ) * 0.5 + 0.5, 0.0, 1.0 );
+	vec3 scene   = mix( vec3( 0.98, 0.66, 0.40 ), vec3( 0.32, 0.47, 0.86 ), h );// sky
+	scene = mix( scene, vec3( 1.0, 0.90, 0.55 ), COVER( length( q - vec2( 0.11, 0.055 ) ) - 0.042 ) );// sun
+	scene = mix( scene, vec3( 0.16, 0.40, 0.40 ), COVER( q.y - ( 0.03 - abs( q.x + 0.09 ) * 0.95 ) ) );// mountains
+	scene = mix( scene, vec3( 0.09, 0.27, 0.29 ), COVER( q.y - ( -0.02 - abs( q.x - 0.10 ) * 0.80 ) ) );
+	c = mix( c, scene, COVER( inner ) );
+
+	// "SLIDESHOW" under the photos.
+	float cell = 0.0125;
+	vec2 text  = ( p - vec2( -26.5 * cell, -0.265 - 3.5 * cell ) ) / cell;
+	c = mix( c, vec3( 0.88, 0.90, 0.95 ), titlePixel( text ) );
+	#undef COVER
+	return vec4( c, 1.0 );
+}
 
 // Images are stored top row first; flip vertically. `pos` is a point of the output (0..1).
 vec2 toImage( vec2 pos, vec2 scale, vec2 offset )
@@ -190,6 +264,12 @@ vec4 slotB( vec2 pos )
 
 void main()
 {
+	if( placeholder == 1 )
+	{
+		fragColor = placeholderArt( uv );
+		return;
+	}
+
 	float t = mixAmount;
 	if( t <= 0.0 )
 	{
@@ -878,6 +958,9 @@ void Slideshow::Draw()
 	glUniform1i( shader.FindUniform( "backgroundMode" ), backgroundMode );
 	glUniform1f( shader.FindUniform( "blurAmount" ), blurAmount );
 	glUniform1f( shader.FindUniform( "bgBrightness" ), backgroundBrightness );
+	// No folder chosen: the plugin's own art, so a new clip gets a recognisable thumbnail.
+	glUniform1i( shader.FindUniform( "placeholder" ), folderPath.empty() ? 1 : 0 );
+	glUniform2f( shader.FindUniform( "outputSize" ), float( currentViewport.width ), float( currentViewport.height ) );
 
 	quad.Draw();
 }
