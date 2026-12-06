@@ -9,7 +9,7 @@ Atualizado a cada release. Legenda: ✅ concluído · 🔨 em andamento · ⬜ a
 | v0.1.0 | Prova de conceito | ✅ |
 | v0.2.0 | Slideshow básico (pasta inteira, timer próprio, crossfade) | ✅ 🧪 Windows |
 | v0.3.0 | Seleção de pasta por lista (biblioteca) | ✅ |
-| v0.4.0 | Fundo desfocado para imagens que não ocupam o canvas | 🔨 |
+| v0.4.0 | Fundo desfocado para imagens que não ocupam o canvas | ✅ |
 | v0.5.0 | Controles manuais (Próxima, Anterior, Pausar, Reiniciar) | ⬜ |
 | v0.6.0 | Enquadramento (Fit, Fill, Stretch, Original) | ⬜ |
 | v0.7.0 | Tipos de transição | ⬜ |
@@ -49,17 +49,20 @@ as subpastas de uma pasta **biblioteca**.
 - [x] O seletor de imagem antigo ("Imagens") foi removido
 - [ ] 🧪 Confirmar no Resolume que o menu se atualiza ao vivo e que a pasta salva na composição é restaurada
 
+### v0.4.0: Fundo desfocado
+Quando a imagem não ocupa 100% do canvas, o espaço que sobra pode ser preenchido por uma versão
+ampliada e desfocada da própria imagem, em vez de barras pretas.
+- [x] Parâmetro **Fundo**: `Preto` · `Desfocado` · `Transparente`
+- [x] **Desfoque**: intensidade do desfoque (só aparece com `Desfocado`)
+- [x] **Brilho fundo**: escurece o fundo para a arte se destacar (só aparece com `Desfocado`)
+- [x] Em qualquer resolução, e com custo baixo de GPU
+- [ ] 🧪 Confirmar no Resolume que Desfoque/Brilho fundo aparecem e somem conforme o Fundo
+
 ---
 
 ## 🔨 Em andamento
 
-### v0.4.0: Fundo desfocado
-Quando a imagem não ocupa 100% do canvas, o espaço que sobra pode ser preenchido por uma versão
-ampliada e desfocada da própria imagem, em vez de barras pretas.
-- [ ] Parâmetro **Fundo**: `Preto` · `Desfocado` · `Transparente`
-- [ ] **Desfoque**: intensidade do desfoque (só aparece com `Desfocado`)
-- [ ] **Brilho fundo**: escurece o fundo para a arte se destacar (só aparece com `Desfocado`)
-- [ ] Em qualquer resolução, e com custo baixo de GPU
+Nada no momento. Próximo: v0.5.0.
 
 ---
 

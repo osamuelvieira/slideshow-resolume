@@ -43,8 +43,12 @@ Criou uma pasta nova ou mudou as imagens com o Resolume aberto? Clique em **Atua
 | **Tempo (s)** | Quanto tempo cada imagem fica no ar (1–120 s, padrão 12) |
 | **Transicao (s)** | Duração do crossfade entre imagens (0–5 s, padrão 1; 0 = corte seco) |
 | **Biblioteca** | Opcional: caminho de outra pasta biblioteca. Vazio = `Documentos\Slideshow` |
+| **Fundo** | O que aparece em volta de uma imagem que não ocupa o canvas inteiro: `Preto`, `Desfocado` (a própria imagem ampliada e desfocada) ou `Transparente` (mostra as layers de baixo) |
+| **Desfoque** | Intensidade do desfoque (só com Fundo = Desfocado) |
+| **Brilho fundo** | Escurece o fundo desfocado para a arte se destacar (só com Fundo = Desfocado) |
 
-Formatos: PNG, JPG, BMP e TGA. Imagens com outra proporção ficam centralizadas com barras pretas.
+Formatos: PNG, JPG, BMP e TGA. Imagens com outra proporção ficam centralizadas, inteiras, e o
+espaço que sobra segue o parâmetro **Fundo**. PNGs com transparência ficam sobre o fundo escolhido.
 Se um arquivo estiver corrompido, ele é pulado.
 
 ## Desenvolvimento

@@ -5,6 +5,23 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-06
+
+Fundo desfocado.
+
+### Adicionado
+- Parâmetro **Fundo**: o que aparece em volta de uma imagem que não ocupa o canvas inteiro.
+  - `Preto` (padrão)
+  - `Desfocado`: a própria imagem ampliada, desfocada e escurecida, sem barras
+  - `Transparente`: mostra as layers de baixo
+- **Desfoque** (0–100%, padrão 50%) e **Brilho fundo** (0–100%, padrão 60%), visíveis só com
+  `Desfocado`.
+- PNGs com transparência ficam sobre o fundo escolhido.
+
+### Desempenho
+- O desfoque usa uma miniatura de cada imagem, gerada em segundo plano, e só é calculado onde
+  o fundo aparece. Com a arte ocupando o canvas inteiro, o custo é zero.
+
 ## [0.3.0] - 2026-12-06
 
 Seleção de pasta por lista.
