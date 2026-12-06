@@ -30,7 +30,7 @@ Ele foi feito para substituir o Autopilot nos avisos de antes do culto:
 
 | Parâmetro | O que faz |
 |---|---|
-| **Imagens** | Qualquer imagem da pasta do slideshow. Escolher de novo relê a pasta |
+| **Imagens** | Qualquer imagem da pasta do slideshow. Para reler a pasta depois de mudar os arquivos, escolha **outra** imagem dela |
 | **Tempo (s)** | Quanto tempo cada imagem fica no ar (1–120 s, padrão 12) |
 | **Transicao (s)** | Duração do crossfade entre imagens (0–5 s, padrão 1; 0 = corte seco) |
 
