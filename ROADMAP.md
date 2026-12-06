@@ -72,8 +72,8 @@ próprio sistema.
 - [x] **Atualizar**: relê as imagens
 - [x] Contagem de imagens no nome do parâmetro: "Pasta (8 imagens)"
 - [x] Sem biblioteca nem diretório padrão
-- [ ] 🧪 Testar a janela no Mac e no Windows (abre na frente? o vídeo continua rodando?)
-- [ ] 🧪 Confirmar que o caminho escolhido aparece no campo e volta ao reabrir a composição
+- [x] Testado no Resolume Arena 7.28.1 (Mac): janela de pastas, caminho no campo e contagem de imagens
+- [ ] 🧪 Testar a janela de pastas no Windows da igreja
 
 ---
 
