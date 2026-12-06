@@ -26,6 +26,8 @@ add_library(Slideshow MODULE
     src/Slideshow.h
     src/ImageLoader.cpp
     src/ImageLoader.h
+    src/FolderScanner.cpp
+    src/FolderScanner.h
     src/StbImage.cpp
     ${FFGL_DIR}/source/lib/FFGLSDK.cpp
 )
@@ -82,3 +84,15 @@ endif()
 install(TARGETS Slideshow
     LIBRARY DESTINATION "${RESOLUME_EXTRA_EFFECTS}"
     BUNDLE DESTINATION "${RESOLUME_EXTRA_EFFECTS}")
+
+# Unit tests for the platform-independent parts (no OpenGL needed): ctest --test-dir build
+option(SLIDESHOW_BUILD_TESTS "Build unit tests" ON)
+if(SLIDESHOW_BUILD_TESTS)
+    enable_testing()
+    add_executable(slideshow_tests tests/FolderScannerTests.cpp src/FolderScanner.cpp)
+    target_include_directories(slideshow_tests PRIVATE src)
+    if(MSVC)
+        target_compile_options(slideshow_tests PRIVATE /utf-8)
+    endif()
+    add_test(NAME slideshow_tests COMMAND slideshow_tests)
+endif()
