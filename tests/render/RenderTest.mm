@@ -1,10 +1,12 @@
 // Headless FFGL host for macOS: loads the plugin, renders it offscreen and prints the colour
 // at the centre and left edge of the output over time, plus the slowest frame.
 //
-//   render_test <plugin binary> <image folder> [tempo=1] [transicao=0.2] [segundos=4.3] [largura=400] [altura=100] [fundo=0] [ajuste=0]
+//   render_test <plugin binary> <image folder> [tempo=1] [transicao=0.2] [segundos=4.3] [largura=400] [altura=100]
+//               [fundo=0] [ajuste=0] [tipo transicao=0] [ordem=0] [loop=1]
 //
 // fundo: 0 Preto, 1 Desfocado, 2 Transparente.
 // ajuste: 0 Inteira (Fit), 1 Preencher (Fill), 2 Esticar (Stretch), 3 Original (1:1).
+// ordem: 0 Nome do arquivo, 1 Aleatoria. loop: 1 liga, 0 para na última imagem.
 // If RENDER_TEST_SNAPSHOT=<file.ppm> is set, the last frame is saved there (view/convert with
 // `sips -s format png file.ppm --out file.png` on macOS).
 //
@@ -12,6 +14,7 @@
 //
 // RENDER_TEST_ACOES="1.5:proxima,2:pausar,4:pausar,5:anterior,6:reiniciar" presses those
 // buttons at those times (seconds). Each printed line also shows the "Proxima em" text.
+// Settings can change too: "nome", "aleatoria" (Ordem), "loop" and "semloop" (Loop).
 //
 // Use with images from make_images.py to check timing, transitions, fit and frame cost.
 #include <OpenGL/OpenGL.h>
@@ -41,6 +44,8 @@ enum : unsigned
 	PI_COUNTDOWN          = 12,
 	PI_FIT                = 13,
 	PI_TRANSITION_TYPE    = 14,
+	PI_ORDER              = 15,
+	PI_LOOP               = 16,
 };
 
 struct Action
@@ -48,6 +53,7 @@ struct Action
 	double time;
 	unsigned param;
 	std::string name;
+	float value = -1.0f;// -1: button (press and release); otherwise the value to set
 };
 
 static std::vector< Action > ParseActions( const char* text )
@@ -68,12 +74,23 @@ static std::vector< Action > ParseActions( const char* text )
 		std::string name = item.substr( colon + 1 );
 		unsigned param   = name == "anterior" ? PI_PREVIOUS : name == "proxima" ? PI_NEXT : name == "pausar" ? PI_PAUSE
 		                                                    : name == "reiniciar" ? PI_RESTART : 0u;
+		float value      = -1.0f;
+		if( name == "nome" || name == "aleatoria" )
+		{
+			param = PI_ORDER;
+			value = name == "aleatoria" ? 1.0f : 0.0f;
+		}
+		else if( name == "loop" || name == "semloop" )
+		{
+			param = PI_LOOP;
+			value = name == "loop" ? 1.0f : 0.0f;
+		}
 		if( param == 0u )
 		{
 			std::printf( "ação desconhecida: %s\n", name.c_str() );
 			continue;
 		}
-		actions.push_back( { std::atof( item.substr( 0, colon ).c_str() ), param, name } );
+		actions.push_back( { std::atof( item.substr( 0, colon ).c_str() ), param, name, value } );
 	}
 	return actions;
 }
@@ -107,7 +124,7 @@ int main( int argc, char** argv )
 {
 	if( argc < 3 )
 	{
-		std::printf( "uso: %s <plugin> <pasta> [tempo] [transicao] [segundos] [largura] [altura] [fundo] [ajuste] [tipo transicao]\n", argv[ 0 ] );
+		std::printf( "uso: %s <plugin> <pasta> [tempo] [transicao] [segundos] [largura] [altura] [fundo] [ajuste] [tipo transicao] [ordem] [loop]\n", argv[ 0 ] );
 		return 2;
 	}
 	float slide      = argc > 3 ? std::atof( argv[ 3 ] ) : 1.0f;
@@ -118,6 +135,8 @@ int main( int argc, char** argv )
 	float background = argc > 8 ? std::atof( argv[ 8 ] ) : 0.0f;
 	float fit        = argc > 9 ? std::atof( argv[ 9 ] ) : 0.0f;
 	float transType  = argc > 10 ? std::atof( argv[ 10 ] ) : 0.0f;
+	float order      = argc > 11 ? std::atof( argv[ 11 ] ) : 0.0f;
+	float loop       = argc > 12 ? std::atof( argv[ 12 ] ) : 1.0f;
 
 	CGLPixelFormatAttribute attributes[] = { kCGLPFAOpenGLProfile, (CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core,
 		                                     kCGLPFAAccelerated, (CGLPixelFormatAttribute)0 };
@@ -159,6 +178,8 @@ int main( int argc, char** argv )
 	SetFloat( instance, PI_BACKGROUND, background );
 	SetFloat( instance, PI_FIT, fit );
 	SetFloat( instance, PI_TRANSITION_TYPE, transType );
+	SetFloat( instance, PI_ORDER, order );
+	SetFloat( instance, PI_LOOP, loop );
 	SetText( instance, PI_FOLDER, argv[ 2 ] );
 
 	std::vector< Action > actions = ParseActions( std::getenv( "RENDER_TEST_ACOES" ) );
@@ -177,9 +198,15 @@ int main( int argc, char** argv )
 
 		while( nextAction < actions.size() && t >= actions[ nextAction ].time )
 		{
-			std::printf( ">>> t=%.2f botão %s\n", t, actions[ nextAction ].name.c_str() );
-			SetFloat( instance, actions[ nextAction ].param, 1.0f );
-			SetFloat( instance, actions[ nextAction ].param, 0.0f );
+			const Action& action = actions[ nextAction ];
+			std::printf( ">>> t=%.2f %s %s\n", t, action.value < 0.0f ? "botão" : "ajuste", action.name.c_str() );
+			if( action.value < 0.0f )
+			{
+				SetFloat( instance, action.param, 1.0f );
+				SetFloat( instance, action.param, 0.0f );
+			}
+			else
+				SetFloat( instance, action.param, action.value );
 			++nextAction;
 		}
 
